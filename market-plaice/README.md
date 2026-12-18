@@ -55,19 +55,31 @@ npx wrangler d1 execute market-plaice --local --file backfill.sql
 
 ## Deploy (Cloudflare)
 
-One-time:
+**From GitHub (recommended).** In the repository's **Settings → Secrets and variables → Actions**, add:
+
+| Name | Kind | Value |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | Secret | A Custom API token (not the Global API Key) with Account: Workers Scripts Edit, D1 Edit, Account Settings Read; Zone: Zone Read, DNS Edit, Workers Routes Edit |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret | From the Cloudflare dashboard (account home, right-hand column, or the URL) |
+| `MARKET_PLAICE_APP_TOKEN` | Secret | The team password for the app: a long random string |
+| `SAM_API_KEY` | Secret, optional | Enables the US SAM.gov feed |
+| `MARKET_PLAICE_DOMAIN` | Variable, optional | `flyworld.me` |
+
+Then merge to `main` (or, once the workflow is on `main`, run **Actions → market:plaice → Run workflow**). `scripts/deploy-ci.sh` creates the D1 database if it does not exist, applies migrations, attaches the domain if its zone is on the same Cloudflare account, deploys, sets the secrets and starts the first feed run. It is safe to re-run.
+
+If the domain is not on Cloudflare yet (the old site was served through Lovable), add it under **Domains → Add a domain**, switch the nameservers at your registrar to the two Cloudflare gives you, remove the domain from the Lovable project, then re-run the workflow.
+
+**By hand.**
 
 ```sh
 npx wrangler d1 create market-plaice        # paste the database_id into wrangler.jsonc
 npx wrangler d1 migrations apply market-plaice --remote
-npx wrangler secret put APP_TOKEN            # a long random string; share it with the team
-npx wrangler secret put SAM_API_KEY          # optional, enables the US feed
+npx wrangler secret put APP_TOKEN
+npx wrangler secret put SAM_API_KEY          # optional
 npm run build && npx wrangler deploy
 ```
 
-Then point flyworld.me at it: add `"routes": [{ "pattern": "flyworld.me", "custom_domain": true }]` to `wrangler.jsonc` (the zone must be on the same Cloudflare account) and remove the domain from the old Lovable deployment. To fill the database straight away instead of waiting for the first cron run, use **Settings → Refresh feeds now**, or the backfill script with `--remote`.
-
-After that, pushes to `main` that touch `market-plaice/` deploy automatically (`.github/workflows/market-plaice.yml`, using the repository's `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets). Workers' free plan limits CPU time per invocation; if feed runs hit it, use the paid plan or lower the page caps in `worker/ingest.ts`.
+Workers' free plan limits CPU time per invocation; if feed runs hit it, use the paid plan or lower the page caps in `worker/ingest.ts`.
 
 ## API
 

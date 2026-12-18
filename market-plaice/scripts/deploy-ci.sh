@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Deploys market:plaice from CI, setting up whatever is missing. Safe to run repeatedly.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+  echo "::notice::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set; skipping deploy."; exit 0
+fi
+if [ -z "${APP_TOKEN:-}" ]; then
+  echo "::error::Set the MARKET_PLAICE_APP_TOKEN repository secret (the team password for the app) before deploying."; exit 1
+fi
+
+api() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4$1"; }
+
+echo "Checking the API token…"
+if ! api /user/tokens/verify > /dev/null; then
+  echo "::error::Cloudflare rejected CLOUDFLARE_API_TOKEN. Create a Custom API token (not the Global API Key) and paste only the token."; exit 1
+fi
+
+# 1. D1 database: reuse by name, create if missing.
+db_id() { api "/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=market-plaice" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).result||[];const m=r.find(x=>x.name==="market-plaice");process.stdout.write(m?m.uuid:"")})'; }
+ID=$(db_id)
+if [ -z "$ID" ]; then
+  echo "Creating D1 database market-plaice…"
+  npx wrangler d1 create market-plaice > /dev/null
+  ID=$(db_id)
+fi
+[ -n "$ID" ] || { echo "::error::Could not find or create the D1 database."; exit 1; }
+sed -i "s/00000000-0000-0000-0000-000000000000/$ID/" wrangler.jsonc
+echo "D1 database: $ID"
+
+# 2. Custom domain, only if its zone is on this account (otherwise deploy to workers.dev).
+if [ -n "${DOMAIN:-}" ]; then
+  ZONE=$(api "/zones?name=$DOMAIN&account.id=$CLOUDFLARE_ACCOUNT_ID" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).result||[];process.stdout.write(r[0]?r[0].status:"")})' || true)
+  if [ -n "$ZONE" ]; then
+    sed -i "s|  \"triggers\":|  \"routes\": [{ \"pattern\": \"$DOMAIN\", \"custom_domain\": true }],\n  \"triggers\":|" wrangler.jsonc
+    echo "Attaching custom domain $DOMAIN (zone status: $ZONE)"
+  else
+    echo "::warning::$DOMAIN is not a zone on this Cloudflare account, so it was not attached. Add the domain to Cloudflare (Domains → Add a domain), change its nameservers at the registrar, then re-run this workflow."
+    DOMAIN=""
+  fi
+fi
+
+# 3. Schema, code, secrets.
+npx wrangler d1 migrations apply market-plaice --remote
+npx wrangler deploy | tee deploy.log
+printf '%s' "$APP_TOKEN" | npx wrangler secret put APP_TOKEN
+if [ -n "${SAM_API_KEY:-}" ]; then printf '%s' "$SAM_API_KEY" | npx wrangler secret put SAM_API_KEY; fi
+
+# 4. First feed run, so the app has data straight away (later runs come from the cron trigger).
+URL=${DOMAIN:+https://$DOMAIN}
+URL=${URL:-$(grep -Eo 'https://[^ ]+workers\.dev' deploy.log | head -1)}
+if [ -n "$URL" ]; then
+  sleep 10
+  curl -fsS -m 60 -X POST -H "Authorization: Bearer $APP_TOKEN" "$URL/api/feeds/run?days=30" || echo "::warning::First feed run did not answer in time; the cron trigger will fill the database within 6 hours."
+  { echo "### market:plaice deployed"; echo "$URL"; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+fi
