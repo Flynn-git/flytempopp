@@ -1,0 +1,27 @@
+// market:plaice on Cloudflare Workers: static app + /api backend + D1 + 6-hourly feed ingest.
+// One-time setup is in README.md ("Deploy").
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "market-plaice",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "market-plaice",
+      // Replace with the id printed by: npx wrangler d1 create market-plaice
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": { "crons": ["17 */6 * * *"] },
+  "observability": { "enabled": true }
+  // Secrets (npx wrangler secret put NAME): APP_TOKEN (required), SAM_API_KEY (optional, enables the US feed).
+  // Custom domain: add  "routes": [{ "pattern": "flyworld.me", "custom_domain": true }]  once the zone is on this account.
+}
