@@ -10,6 +10,20 @@ if [ -z "${APP_TOKEN:-}" ]; then
   echo "::error::Set the MARKET_PLAICE_APP_TOKEN repository secret (the team password for the app) before deploying."; exit 1
 fi
 
+# Tolerate common paste slips in the token secret: surrounding whitespace/newlines, a "Bearer " prefix,
+# or the whole test command Cloudflare shows after creating a token.
+tok=$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '\r\n')
+case "$tok" in *"Bearer "*) tok=${tok##*Bearer }; tok=${tok%%[\"\' ]*} ;; esac
+tok=$(printf '%s' "$tok" | tr -d '[:space:]')
+export CLOUDFLARE_API_TOKEN="$tok"
+CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]'); export CLOUDFLARE_ACCOUNT_ID
+if ! printf '%s' "$tok" | grep -Eq '^[A-Za-z0-9_-]{20,}$'; then
+  echo "::error::CLOUDFLARE_API_TOKEN does not look like an API token (length ${#tok}; tokens are one unbroken string of letters, digits, - and _). Paste only the token value Cloudflare shows once after 'Create Token'."; exit 1
+fi
+if ! printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -Eq '^[0-9a-f]{32}$'; then
+  echo "::error::CLOUDFLARE_ACCOUNT_ID should be a 32-character hex Account ID (got length ${#CLOUDFLARE_ACCOUNT_ID})."; exit 1
+fi
+
 # Calls the Cloudflare API; on failure prints Cloudflare's own error message instead of a parse error.
 api() {
   local out
