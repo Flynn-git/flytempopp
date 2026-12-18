@@ -20,6 +20,12 @@ CLOUDFLARE_ACCOUNT_ID=$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]'
 if ! printf '%s' "$tok" | grep -Eq '^[A-Za-z0-9_-]{20,}$'; then
   echo "::error::CLOUDFLARE_API_TOKEN does not look like an API token (length ${#tok}; tokens are one unbroken string of letters, digits, - and _). Paste only the token value Cloudflare shows once after 'Create Token'."; exit 1
 fi
+if printf '%s' "$tok" | grep -Eq '^[0-9a-f]{37}$'; then
+  echo "::error::CLOUDFLARE_API_TOKEN looks like the Global API Key (37 hex characters), which cannot be used here. Create an API token instead: My Profile → API Tokens → Create Token → 'Edit Cloudflare Workers' template."; exit 1
+fi
+if [ "$tok" = "$CLOUDFLARE_ACCOUNT_ID" ] || printf '%s' "$tok" | grep -Eq '^[0-9a-f]{32}$'; then
+  echo "::error::CLOUDFLARE_API_TOKEN looks like an ID (32 hex characters), not a token secret. Paste the token value Cloudflare shows once after 'Create Token'."; exit 1
+fi
 if ! printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | grep -Eq '^[0-9a-f]{32}$'; then
   echo "::error::CLOUDFLARE_ACCOUNT_ID should be a 32-character hex Account ID (got length ${#CLOUDFLARE_ACCOUNT_ID})."; exit 1
 fi
@@ -36,7 +42,7 @@ api() {
 
 echo "Checking the API token…"
 if ! api /user/tokens/verify > /dev/null; then
-  echo "::error::Cloudflare rejected CLOUDFLARE_API_TOKEN. Create a Custom API token (not the Global API Key) and paste only the token."; exit 1
+  echo "::error::Cloudflare rejected CLOUDFLARE_API_TOKEN (length ${#CLOUDFLARE_API_TOKEN}). Create an API token from the 'Edit Cloudflare Workers' template (not the Global API Key, Origin CA key or token ID) and paste only the token value."; exit 1
 fi
 
 # 1. D1 database: reuse by name, create if missing.
