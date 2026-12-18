@@ -28,7 +28,7 @@ Around both: an **opportunity tracker** per organisation, tender or programme (s
 
 Each notice is scored 0–100 by `shared/classify.ts` (battery terms in eight EU languages, CPV codes, testing and modelling fit, battery-intensive sectors, penalties for commodity purchases) and assigned to the cell or client track. Notices under 35 are not stored. Every score shows its reasons in the UI.
 
-**Access.** All `/api` routes except `/api/health` need `Authorization: Bearer <APP_TOKEN>`. The app asks for the token once (Settings) and keeps it in the browser. For named user sign-in, put the site behind Cloudflare Access as well (Zero Trust → Access → Applications); no code change needed.
+**Access.** The whole site is private. The Worker runs before every request (pages, scripts and data included), and anyone without a session sees only a sign-in page asking for the team password (`APP_TOKEN`). Signing in sets an HttpOnly session cookie for 30 days; rotating `APP_TOKEN` signs everyone out. Scripts can use `Authorization: Bearer <APP_TOKEN>` on `/api`. Only `/api/health` and the sign-in page are public. Every response carries `X-Robots-Tag: noindex`, `robots.txt` disallows everything, preview URLs are off, and if `APP_TOKEN` is not set the site is closed (503), not open. For named user sign-in, put the site behind Cloudflare Access as well (Zero Trust → Access → Applications); no code change needed.
 
 **Without the backend** (a static preview, or offline) the app runs in local mode: reference data, tracker, business cases and contacts work and are kept in that browser only; live tenders need the backend.
 

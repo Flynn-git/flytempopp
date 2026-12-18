@@ -10,7 +10,15 @@ if [ -z "${APP_TOKEN:-}" ]; then
   echo "::error::Set the MARKET_PLAICE_APP_TOKEN repository secret (the team password for the app) before deploying."; exit 1
 fi
 
-api() { curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4$1"; }
+# Calls the Cloudflare API; on failure prints Cloudflare's own error message instead of a parse error.
+api() {
+  local out
+  out=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4$1") || return 1
+  if printf '%s' "$out" | grep -q '"success":[[:space:]]*true'; then printf '%s' "$out"; return 0; fi
+  echo "::error::Cloudflare API ${1%%\?*} failed: $(printf '%s' "$out" | head -c 400)" >&2
+  echo "::error::Check that CLOUDFLARE_ACCOUNT_ID is right and the token has Account: D1 Edit and Workers Scripts Edit for that account." >&2
+  return 1
+}
 
 echo "Checking the API token…"
 if ! api /user/tokens/verify > /dev/null; then
@@ -18,7 +26,7 @@ if ! api /user/tokens/verify > /dev/null; then
 fi
 
 # 1. D1 database: reuse by name, create if missing.
-db_id() { api "/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=market-plaice" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).result||[];const m=r.find(x=>x.name==="market-plaice");process.stdout.write(m?m.uuid:"")})'; }
+db_id() { api "/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=market-plaice" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s||"{}").result||[];const m=r.find(x=>x.name==="market-plaice");process.stdout.write(m?m.uuid:"")})'; }
 ID=$(db_id)
 if [ -z "$ID" ]; then
   echo "Creating D1 database market-plaice…"
@@ -31,7 +39,7 @@ echo "D1 database: $ID"
 
 # 2. Custom domain, only if its zone is on this account (otherwise deploy to workers.dev).
 if [ -n "${DOMAIN:-}" ]; then
-  ZONE=$(api "/zones?name=$DOMAIN&account.id=$CLOUDFLARE_ACCOUNT_ID" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s).result||[];process.stdout.write(r[0]?r[0].status:"")})' || true)
+  ZONE=$(api "/zones?name=$DOMAIN&account.id=$CLOUDFLARE_ACCOUNT_ID" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s||"{}").result||[];process.stdout.write(r[0]?r[0].status:"")})' || true)
   if [ -n "$ZONE" ]; then
     sed -i "s|  \"triggers\":|  \"routes\": [{ \"pattern\": \"$DOMAIN\", \"custom_domain\": true }],\n  \"triggers\":|" wrangler.jsonc
     echo "Attaching custom domain $DOMAIN (zone status: $ZONE)"

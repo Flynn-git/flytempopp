@@ -56,6 +56,51 @@ describe('API', () => {
   });
 });
 
+describe('privacy gate', () => {
+  const get = (e: Env, path: string, headers: Record<string, string> = {}) =>
+    worker.fetch!(new Request(`https://x.test${path}`, { headers }) as never, e, ctx);
+
+  it('shows only the sign-in page, never the app, without a session', async () => {
+    const e = env();
+    const assets = vi.spyOn(e.ASSETS, 'fetch');
+    for (const path of ['/', '/index.html', '/assets/index.js', '/#cells']) {
+      const res = await get(e, path);
+      expect(await res.text()).toContain('Team password');
+      expect(res.headers.get('X-Robots-Tag')).toContain('noindex');
+    }
+    expect(assets).not.toHaveBeenCalled();
+    expect(await (await get(e, '/robots.txt')).text()).toContain('Disallow: /');
+    // Not configured: everything is closed, not open.
+    expect((await get(env({ APP_TOKEN: undefined }), '/')).status).toBe(503);
+  });
+
+  it('signs in with the team password via a cookie, and signs out', async () => {
+    const e = env();
+    const post = (token: string) =>
+      worker.fetch!(new Request('https://x.test/login', { method: 'POST', body: new URLSearchParams({ token }) }) as never, e, ctx);
+    const bad = await post('nope');
+    expect(bad.status).toBe(401);
+    expect(bad.headers.get('Set-Cookie')).toBeNull();
+
+    const ok = await post('secret');
+    expect(ok.status).toBe(303);
+    const setCookie = ok.headers.get('Set-Cookie')!;
+    expect(setCookie).toMatch(/HttpOnly/);
+    expect(setCookie).toMatch(/Secure/);
+    const cookie = setCookie.split(';')[0];
+    expect(cookie).not.toContain('secret');
+
+    expect(await (await get(e, '/', { Cookie: cookie })).text()).toBe('app');
+    expect((await get(e, '/api/contacts', { Cookie: cookie })).status).toBe(200);
+    expect((await get(e, '/api/contacts', { Cookie: 'mp_session=forged' })).status).toBe(401);
+    // Rotating APP_TOKEN invalidates existing sessions.
+    expect((await get(env({ APP_TOKEN: 'rotated' }), '/api/contacts', { Cookie: cookie })).status).toBe(401);
+
+    const out = await get(e, '/logout');
+    expect(out.headers.get('Set-Cookie')).toMatch(/Max-Age=0/);
+  });
+});
+
 describe('ingest', () => {
   it('stores battery-relevant TED notices, records the run and is idempotent', async () => {
     const e = env();

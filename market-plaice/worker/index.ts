@@ -1,5 +1,6 @@
 // market:plaice Worker: serves the built app (static assets) and the /api backend on D1.
 import { ingest, type FeedEnv } from './ingest';
+import { gateConfigured, isAuthorised, login, logout, signInPage, withPrivateHeaders } from './gate';
 
 export interface Env extends FeedEnv {
   DB: D1Database;
@@ -21,15 +22,6 @@ class HttpError extends Error {
   }
 }
 
-function authorised(req: Request, env: Env): boolean {
-  if (!env.APP_TOKEN) return env.ALLOW_OPEN === 'true';
-  const got = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
-  // Constant-time-ish compare.
-  if (got.length !== env.APP_TOKEN.length) return false;
-  let diff = 0;
-  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ env.APP_TOKEN.charCodeAt(i);
-  return diff === 0;
-}
 
 async function body<T>(req: Request): Promise<T> {
   try {
@@ -259,8 +251,9 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
   const m = req.method;
 
   if (res === 'health') return json({ ok: true, version: VERSION, authRequired: Boolean(env.APP_TOKEN) || env.ALLOW_OPEN !== 'true' });
-  if (!env.APP_TOKEN && env.ALLOW_OPEN !== 'true') return fail(503, 'APP_TOKEN secret is not configured on the Worker');
-  if (!authorised(req, env)) return fail(401, 'Missing or wrong access token');
+  if (res === 'login' && m === 'POST') return login(req, env);
+  if (!gateConfigured(env)) return fail(503, 'APP_TOKEN secret is not configured on the Worker');
+  if (!(await isAuthorised(req, env))) return fail(401, 'Missing or wrong access token');
 
   if (res === 'me') return json({ ok: true });
 
@@ -311,8 +304,22 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
 
 export default {
   async fetch(req, env, ctx): Promise<Response> {
-    const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api')) return env.ASSETS.fetch(req);
+    return withPrivateHeaders(await route(req, env, ctx));
+  },
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(ingest(env, {}));
+  },
+} satisfies ExportedHandler<Env>;
+
+/** Everything except sign-in and health is private: pages and assets included, on every hostname. */
+async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const url = new URL(req.url);
+  if (url.pathname === '/robots.txt') {
+    return new Response('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain' } });
+  }
+  if (url.pathname === '/login' && req.method === 'POST') return login(req, env);
+  if (url.pathname === '/logout') return logout(req);
+  if (url.pathname.startsWith('/api')) {
     try {
       return await api(req, env, url, ctx);
     } catch (e) {
@@ -320,9 +327,8 @@ export default {
       console.error(e);
       return fail(500, 'Server error');
     }
-  },
-
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(ingest(env, {}));
-  },
-} satisfies ExportedHandler<Env>;
+  }
+  if (!gateConfigured(env)) return signInPage(503, 'Sign-in is not configured yet (APP_TOKEN secret missing).');
+  if (!(await isAuthorised(req, env))) return signInPage(req.method === 'GET' || req.method === 'HEAD' ? 200 : 401);
+  return env.ASSETS.fetch(req);
+}
