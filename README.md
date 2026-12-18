@@ -13,6 +13,7 @@ hovering.today. It's left where it is so any existing link to it keeps working.
 | `packages/core` | Shared code: data model, title/artist normalization, cross-platform matcher. |
 | `docs/ARCHITECTURE.md` | Why it's built this way, and what's next. |
 | `docs/DEPLOY.md` | Cloudflare deploy and Google sign-in setup. |
+| `market-plaice/` | **Separate app**: market:plaice, battery market intelligence (Worker + D1). Own dependencies, tests and deploy; see its README. |
 
 ## Develop
 

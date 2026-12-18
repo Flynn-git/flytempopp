@@ -1,0 +1,50 @@
+name: market:plaice
+
+on:
+  push:
+    branches: [main]
+    paths: ['market-plaice/**', '.github/workflows/market-plaice.yml']
+  pull_request:
+    paths: ['market-plaice/**', '.github/workflows/market-plaice.yml']
+  # Re-run the deploy (and setup) by hand from the Actions tab once this file is on main.
+  workflow_dispatch:
+
+concurrency:
+  group: market-plaice-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: market-plaice
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: market-plaice/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+      # Production deploy on main. Self-provisioning: creates the D1 database if missing, applies
+      # migrations, attaches the custom domain when its zone is on the account, sets secrets, and
+      # starts the first feed run. Needs repository secrets CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+      # and MARKET_PLAICE_APP_TOKEN (optional: SAM_API_KEY), and optionally the repository variable
+      # MARKET_PLAICE_DOMAIN (e.g. flyworld.me). See market-plaice/README.md.
+      - name: Deploy to Cloudflare
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_TOKEN: ${{ secrets.MARKET_PLAICE_APP_TOKEN }}
+          SAM_API_KEY: ${{ secrets.SAM_API_KEY }}
+          DOMAIN: ${{ vars.MARKET_PLAICE_DOMAIN }}
+        run: bash scripts/deploy-ci.sh
