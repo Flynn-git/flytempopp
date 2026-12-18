@@ -59,6 +59,12 @@ function Settings({ onClose }: { onClose: () => void }) {
       <p>
         Connection:{' '}
         <b>{app.mode === 'remote' ? 'Shared database (live)' : app.mode === 'locked' ? 'Backend found: access token needed' : 'Not connected: data stays in this browser'}</b>
+        {app.mode === 'remote' && (
+          <>
+            {' '}
+            <a href="/logout" onClick={() => api.setToken(null)}>Sign out</a>
+          </>
+        )}
       </p>
       <form
         className="row gap wrap"
