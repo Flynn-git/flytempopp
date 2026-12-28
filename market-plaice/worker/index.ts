@@ -5,9 +5,11 @@ import { body, fail, HttpError, isoDay, json, optNum, optStr, str, uid } from '.
 import { deliverEvents, eventStmt, integrationStatus, listEvents, type EntityName, type EventEnv } from './events';
 import { createOrg, deleteOrg, ensureSeeded, getOrg, listOrgs, syncOrgs, updateOrg } from './orgs';
 import { createSignal, deleteSignal, getSignal, ingestSignals, listSignals, patchSignal, SIGNAL_FEEDS, suggestions } from './signals';
+import { digestChannels, getDigest, listDigests, runDigest, buildDigest, type DigestEnv } from './digest';
+import { digestHtml } from '../shared/digest';
 import type { SignalFeed } from '../shared/signals';
 
-export interface Env extends FeedEnv, EventEnv {
+export interface Env extends FeedEnv, EventEnv, DigestEnv {
   DB: D1Database;
   ASSETS: Fetcher;
   /** Shared team token. Required unless ALLOW_OPEN is "true" (local dev only). */
@@ -15,7 +17,7 @@ export interface Env extends FeedEnv, EventEnv {
   ALLOW_OPEN?: string;
 }
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 // ------------------------------------------------------------------ resources
 
@@ -304,7 +306,23 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
   if (res === 'events' && m === 'GET') {
     return json(await listEvents(env.DB, Number(url.searchParams.get('after')) || 0, Number(url.searchParams.get('limit')) || 100, url.searchParams.get('type')));
   }
-  if (res === 'integrations' && m === 'GET') return json(await integrationStatus(env));
+  if (res === 'integrations' && m === 'GET') return json({ ...(await integrationStatus(env)), digest: digestChannels(env) });
+
+  // Weekly digest: history, a live preview, an email rendering, and "build and send now".
+  if (res === 'digests') {
+    const sub = parts[2];
+    if (!id && m === 'GET') return json(await listDigests(env.DB));
+    if (id === 'preview' && m === 'GET') return json(await buildDigest(env.DB, new Date(), Math.min(31, Number(url.searchParams.get('days')) || 7)));
+    if (!id && m === 'POST') {
+      const b = await body<{ send?: boolean; days?: number }>(req);
+      return json(await runDigest(env, { force: true, send: b.send !== false, days: Math.min(31, Number(b.days) || 7) }), 201);
+    }
+    if (id && sub === 'email' && m === 'GET') {
+      const d = await getDigest(env.DB, decodeURIComponent(id));
+      return new Response(digestHtml(d, (env.APP_URL || url.origin).replace(/\/$/, '')), { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    }
+    if (id && m === 'GET') return json(await getDigest(env.DB, decodeURIComponent(id)));
+  }
   if (res === 'integrations' && id === 'deliver' && m === 'POST') return json(await deliverEvents(env));
   if (res === 'sync' && id === 'orgs' && m === 'POST') {
     const b = await body<{ system?: string; records?: Record<string, unknown>[] }>(req);
@@ -361,18 +379,20 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
   return fail(404, 'No such endpoint');
 }
 
-// Must match the second cron in wrangler.jsonc. Not exported: every named export of the entry module is treated as a Worker handler.
+// Must match the crons in wrangler.jsonc. Not exported: every named export of the entry module is treated as a Worker handler.
 const SIGNALS_CRON = '47 */6 * * *';
+const DIGEST_CRON = '5 7 * * 1';
 
 export default {
   async fetch(req, env, ctx): Promise<Response> {
     return withPrivateHeaders(await route(req, env, ctx));
   },
-  // Two schedules so each run stays inside per-invocation limits: tenders, then signals half an hour later.
+  // Separate schedules keep each run inside per-invocation limits: tenders, signals half an hour later, and the Monday digest.
   async scheduled(event, env, ctx) {
     const run = async () => {
       await ensureSeeded(env.DB);
       if (event.cron === SIGNALS_CRON) await ingestSignals(env);
+      else if (event.cron === DIGEST_CRON) await runDigest(env);
       else await ingest(env, {});
       await deliverEvents(env);
     };

@@ -70,7 +70,12 @@ export interface IntegrationStatus {
   webhook: { configured: boolean; signed: boolean; pending: number; failed: number; lastDelivered: string | null; lastError: string | null };
   events: { latestId: number };
   externalRefs: { system: string; entity: string; n: number }[];
+  digest?: { chat: boolean; email: boolean; recipients: number };
 }
+
+export type { Digest } from '../../shared/digest';
+export type DigestDelivery = Record<string, string>;
+export interface DigestSummary { id: string; period_start: string; period_end: string; created_at: string; headline: string; delivery: DigestDelivery }
 
 type Table = 'contacts' | 'pipeline' | 'activities' | 'business_cases' | 'external_refs';
 type Row = { id: string } & Record<string, unknown>;
@@ -319,6 +324,25 @@ export class Api {
 
   async integrations(): Promise<IntegrationStatus | null> {
     return this.mode === 'remote' ? this.req('GET', 'integrations') : null;
+  }
+
+  async digests(): Promise<DigestSummary[]> {
+    return this.mode === 'remote' ? this.req('GET', 'digests') : [];
+  }
+
+  async digest(id: string): Promise<import('../../shared/digest').Digest & { created_at?: string; delivery?: DigestDelivery }> {
+    return this.req('GET', id === 'preview' ? 'digests/preview' : `digests/${encodeURIComponent(id)}`);
+  }
+
+  async runDigest(send: boolean): Promise<{ id: string; delivery: DigestDelivery; headline: string }> {
+    return this.req('POST', 'digests', { send });
+  }
+
+  /** The email rendering, e.g. to copy into a mail client. */
+  async digestEmail(id: string): Promise<string> {
+    const res = await fetch(`api/digests/${encodeURIComponent(id)}/email`, { headers: this.token ? { Authorization: `Bearer ${this.token}` } : {} });
+    if (!res.ok) throw new Error(`Request failed (${res.status})`);
+    return res.text();
   }
 
   async externalRefs(entity: ExternalRef['entity'], entityId: string): Promise<ExternalRef[]> {

@@ -4,6 +4,8 @@ import worker, { type Env } from '../worker/index';
 import { runFeed } from '../worker/ingest';
 import { ingestSignals } from '../worker/signals';
 import { makeD1 } from './d1-shim';
+import { buildDigest, runDigest } from '../worker/digest';
+import { digestHtml, digestText } from '../shared/digest';
 
 const fx = (n: string) => readFileSync(new URL(`./fixtures/${n}.json`, import.meta.url), 'utf8');
 const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined } as unknown as ExecutionContext;
@@ -311,5 +313,105 @@ describe('worker entry module', () => {
     await run('17 */6 * * *');
     expect(seen.some((u) => /ted\.europa/.test(u))).toBe(true);
     expect(seen.some((u) => /ukri/.test(u))).toBe(false);
+  });
+});
+
+describe('weekly digest', () => {
+  const END = new Date('2026-12-29T07:05:00Z');
+
+  it('summarises the week: rising organisations, signals, leads, tenders, deadlines, next steps and moves', async () => {
+    const e = env();
+    await call(e, 'GET', 'orgs'); // seed
+    await ingestSignals(e, undefined, fakeFetch);
+    await call(e, 'POST', 'notices', { title: 'Battery cell test and characterisation services', buyer: 'Dstl', deadline: '2027-01-05', score: 80, sector: 'Defence' });
+    const p = await (await call(e, 'POST', 'pipeline', { kind: 'maker', ref_id: 'catl', title: 'CATL', track: 'cells', owner: 'Sam', next_step: 'Send pilot plan', next_date: '2026-12-20' })).json() as { id: string };
+    await call(e, 'PATCH', `pipeline/${p.id}`, { stage: 'Contacted' });
+    await call(e, 'POST', 'signals', { title: 'Met their validation lead', org_ids: ['catl'] });
+
+    const d = await buildDigest(e.DB, END);
+    expect(d.id).toBe('2026-W53');
+    expect(d.period_start).toBe('2026-12-22');
+    expect(d.rising.length).toBeGreaterThan(0);
+    expect(d.rising.every((o) => o.momentum > 0)).toBe(true);
+    expect(d.signals.length).toBeGreaterThan(0);
+    expect(d.signals.every((s) => s.orgs.length > 0)).toBe(true);
+    expect(d.signals.some((s) => s.title === 'Met their validation lead')).toBe(true);
+    expect(d.leads.every((l) => !/universit/i.test(l.name))).toBe(true);
+    expect(d.deadlines.map((t) => t.title)).toContain('Battery cell test and characterisation services');
+    expect(d.steps[0]).toMatchObject({ title: 'CATL', owner: 'Sam', overdue: true });
+    expect(d.moves[0]).toMatchObject({ title: 'CATL', from: 'Identified', to: 'Contacted' });
+    expect(d.team.notes).toBe(1);
+    expect(d.headline).toMatch(/new signal/);
+
+    // Renderings escape what feeds and the team write.
+    const evil = { ...d, signals: [{ ...d.signals[0], title: '<script>x</script>', url: 'javascript:alert(1)' }] };
+    const html = digestHtml(evil, 'https://app.test');
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('javascript:');
+    expect(html).toContain('https://app.test/#digest-2026-W53');
+    const text = digestText(evil, 'https://app.test');
+    expect(text).toContain('&lt;script&gt;');
+    expect(text).toContain('<https://app.test/#org-');
+  });
+
+  it('builds once per week on the cron, sends to chat and email, and records an event', async () => {
+    const sent: { url: string; body: Record<string, unknown>; auth: string | null }[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      sent.push({ url: String(input), body: JSON.parse(String(init?.body ?? '{}')), auth: new Headers(init?.headers).get('Authorization') });
+      return new Response('ok');
+    });
+    const e = env({ DIGEST_CHAT_WEBHOOK: 'https://hooks.example/abc', RESEND_API_KEY: 're_test', DIGEST_EMAIL_TO: 'a@x.test, b@x.test', DIGEST_EMAIL_FROM: 'market:plaice <digest@x.test>' });
+    await call(e, 'GET', 'orgs');
+    const first = await runDigest(e, { end: END });
+    expect(first.delivery).toEqual({ chat: 'sent', email: 'sent' });
+    expect(sent.map((s) => s.url)).toEqual(['https://hooks.example/abc', 'https://api.resend.com/emails']);
+    expect(String(sent[0].body.text)).toContain('market:plaice weekly digest');
+    expect(sent[1].body).toMatchObject({ to: ['a@x.test', 'b@x.test'], from: 'market:plaice <digest@x.test>' });
+    expect(sent[1].auth).toBe('Bearer re_test');
+    // Same week again: nothing new is sent.
+    expect(await runDigest(e, { end: END })).toMatchObject({ skipped: expect.any(String) });
+    expect(sent.length).toBe(2);
+    const ev = await (await call(e, 'GET', 'events?type=digest.*')).json() as { events: { entity_id: string }[] };
+    expect(ev.events.map((x) => x.entity_id)).toEqual(['2026-W53']);
+  });
+
+  it('serves history, previews, email HTML and on-demand runs over the API', async () => {
+    const e = env();
+    await call(e, 'GET', 'orgs');
+    expect((await call(e, 'GET', 'digests/preview')).status).toBe(200);
+    const made = await (await call(e, 'POST', 'digests', { send: false })).json() as { id: string; delivery: Record<string, string> };
+    expect(made.id).toMatch(/^\d{4}-W\d\d-/);
+    expect(made.delivery.chat).toMatch(/^skipped/);
+    const list = await (await call(e, 'GET', 'digests')).json() as { id: string; headline: string }[];
+    expect(list[0].id).toBe(made.id);
+    const one = await (await call(e, 'GET', `digests/${made.id}`)).json() as { headline: string; rising: unknown[] };
+    expect(one.headline).toBe(list[0].headline);
+    const email = await call(e, 'GET', `digests/${made.id}/email`);
+    expect(email.headers.get('Content-Type')).toMatch(/text\/html/);
+    expect(await email.text()).toContain('Weekly digest');
+    expect((await call(e, 'GET', 'digests/nope')).status).toBe(404);
+    const integ = await (await call(e, 'GET', 'integrations')).json() as { digest: { chat: boolean; email: boolean } };
+    expect(integ.digest).toEqual({ chat: false, email: false, recipients: 0 });
+  });
+});
+
+describe('schedules', () => {
+  it('wrangler.jsonc declares the crons the Worker dispatches on', () => {
+    const cfg = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+    const src = readFileSync(new URL('../worker/index.ts', import.meta.url), 'utf8');
+    const crons = JSON.parse(cfg.match(/"crons":\s*(\[[^\]]*\])/)![1]) as string[];
+    for (const name of ['SIGNALS_CRON', 'DIGEST_CRON']) {
+      const v = src.match(new RegExp(`const ${name} = '([^']+)'`))![1];
+      expect(crons).toContain(v);
+    }
+    expect(crons).toHaveLength(3);
+  });
+
+  it('the Monday cron builds and stores the digest', async () => {
+    const e = env();
+    await worker.scheduled!({ cron: '5 7 * * 1' } as ScheduledController, e, { waitUntil: async (p: Promise<unknown>) => p } as unknown as ExecutionContext);
+    await new Promise((r) => setTimeout(r, 50));
+    const list = await (await call(e, 'GET', 'digests')).json() as unknown[];
+    expect(list).toHaveLength(1);
   });
 });

@@ -10,6 +10,7 @@ import { Clients, Makers, OrgPage } from './views/Orgs';
 import { NoticePage, Opportunities, ProgrammePage } from './views/Opportunities';
 import { Contacts, Outreach, Pipeline } from './views/Work';
 import { Signals } from './views/Signals';
+import { DigestPage } from './views/Digest';
 import { PRODUCT, COMPANY } from './config';
 
 const NAV = [
@@ -28,6 +29,7 @@ function section(route: string) {
   if (route.startsWith('org-')) return 'org';
   if (route.startsWith('opp-') || route.startsWith('notice-') || route === 'programmes' || route === 'portals') return 'opportunities';
   if (route.startsWith('outreach')) return 'outreach';
+  if (route.startsWith('digest')) return 'signals';
   if (route === 'leads') return 'signals';
   return route;
 }
@@ -37,6 +39,8 @@ function Page({ route }: { route: string }) {
   if (route.startsWith('opp-')) return <ProgrammePage id={route.slice(4)} />;
   if (route.startsWith('notice-')) return <NoticePage hash={route.slice(7)} />;
   if (route.startsWith('outreach-')) return <Outreach initial={route.slice(9)} />;
+  if (route.startsWith('digest-')) return <DigestPage id={decodeURIComponent(route.slice(7))} />;
+  if (route === 'digest') return <DigestPage />;
   switch (route) {
     case 'cells': return <Makers />;
     case 'clients': return <Clients />;
@@ -150,6 +154,13 @@ function Settings({ onClose }: { onClose: () => void }) {
             </li>
             <li><b>Pull API:</b> <code>GET /api/events?after=&lt;id&gt;</code> pages through changes ({integ?.events.latestId ?? 0} so far).</li>
             <li><b>Inbound sync:</b> <code>POST /api/sync/orgs</code> with <code>{'{ system, records: [{ external_id, name, … }] }'}</code> creates or updates organisations by CRM id.</li>
+            <li>
+              <b>Weekly digest:</b>{' '}
+              {integ?.digest?.chat || integ?.digest?.email
+                ? [integ.digest.chat && 'chat channel', integ.digest.email && `email to ${integ.digest.recipients}`].filter(Boolean).join(' and ')
+                : 'in the app only.'}{' '}
+              Add a Slack or Google Chat incoming webhook as <code>DIGEST_CHAT_WEBHOOK</code>, and/or <code>RESEND_API_KEY</code>, <code>DIGEST_EMAIL_TO</code> and <code>DIGEST_EMAIL_FROM</code> for email. <a href="#digest" onClick={onClose}>Open the digest</a>
+            </li>
             <li><b>Linked records:</b> {integ?.externalRefs.length ? integ.externalRefs.map((r) => `${r.n} ${r.entity}${r.n === 1 ? '' : 's'} in ${r.system}`).join(', ') : 'none yet'}.</li>
           </ul>
           <p className="muted small">API calls from scripts use <code>Authorization: Bearer &lt;team password&gt;</code>. Details are in the README.</p>

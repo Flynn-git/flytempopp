@@ -115,6 +115,28 @@ Workers' free plan limits CPU time per invocation; if feed runs hit it, use the 
 | `POST /api/sync/orgs {system, records:[{external_id, url?, name, …}]}` | Inbound sync from a CRM |
 | `GET/POST /api/external_refs`, `DELETE …/:id` | Links from records to other systems |
 
+## Weekly digest
+
+Every Monday at 07:05 UTC the Worker builds a digest of the previous seven days and keeps it (Signals → Weekly digest, `#digest`):
+
+- **Why now: heating up**: organisations whose why-now score rose, with this week's signal count and owner.
+- **Top signals** on tracked organisations, team intel and items marked useful first.
+- **New leads** from UK funding, **new tenders** (score 50+), and **deadlines** in the next 14 days (shortlisted first).
+- **Next steps due** within 7 days or overdue, by owner, and **pipeline moves**.
+- Team activity and any feed that failed.
+
+The page also shows a live preview of the week so far, can save a snapshot, and copies the digest as a formatted email.
+
+Delivery is optional and needs no code change:
+
+| Channel | Worker secrets |
+|---|---|
+| Slack or Google Chat channel | `DIGEST_CHAT_WEBHOOK`: the channel's incoming-webhook URL (receives `{"text": …}`) |
+| Email via [Resend](https://resend.com) | `RESEND_API_KEY`, `DIGEST_EMAIL_TO` (comma-separated), `DIGEST_EMAIL_FROM` (an address on a domain verified in Resend, e.g. `market:plaice <digest@flyworld.me>`) |
+| Webhook / event log | automatic: a `digest.created` event with the headline and counts |
+
+Links in the digest point at `APP_URL` (set in `wrangler.jsonc`). With a channel set up, the digest page also has **Send now**. API: `GET /api/digests`, `GET /api/digests/preview?days=7`, `GET /api/digests/:id`, `GET /api/digests/:id/email` (HTML), `POST /api/digests {send}`.
+
 ## Integrations (CRM-ready)
 
 No CRM is assumed. Three pieces make one easy to add later, with no change to the app:
