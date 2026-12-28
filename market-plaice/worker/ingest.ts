@@ -1,6 +1,6 @@
 // Pulls each procurement feed, classifies notices for battery relevance and upserts the keepers into D1.
 import { classify, KEEP_THRESHOLD } from '../shared/classify';
-import { fetchCf, fetchFts, fetchSam, fetchTed, type FeedId, type Notice } from '../shared/feeds';
+import { fetchCf, fetchFts, fetchGrants, fetchSam, fetchTed, type FeedId, type Notice } from '../shared/feeds';
 
 export interface FeedEnv {
   DB: D1Database;
@@ -18,6 +18,7 @@ const RUNNERS: Record<FeedId, (env: FeedEnv, since: Date) => Promise<Notice[]> |
   cf: (_e, since) => fetchCf(fetch, since, 10),
   ted: (_e, since) => fetchTed(fetch, since, 3),
   sam: (e, since) => (e.SAM_API_KEY ? fetchSam(fetch, since, e.SAM_API_KEY) : null),
+  grants: () => fetchGrants(fetch),
 };
 
 async function sinceFor(env: FeedEnv, feed: FeedId, days?: number): Promise<Date> {
@@ -80,7 +81,7 @@ export async function runFeed(env: FeedEnv, feed: FeedId, days?: number): Promis
 }
 
 export async function ingest(env: FeedEnv, opts: { only?: FeedId; days?: number }): Promise<FeedResult[]> {
-  const feeds = (opts.only ? [opts.only] : (['fts', 'cf', 'ted', 'sam'] as FeedId[])).filter((f) => f in RUNNERS);
+  const feeds = (opts.only ? [opts.only] : (['fts', 'cf', 'ted', 'sam', 'grants'] as FeedId[])).filter((f) => f in RUNNERS);
   // Sequential: Contracts Finder rate-limits bursts, and it keeps concurrent subrequests low.
   const out: FeedResult[] = [];
   for (const f of feeds) out.push(await runFeed(env, f, opts.days));

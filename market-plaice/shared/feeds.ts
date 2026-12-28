@@ -2,7 +2,7 @@
 // Parsers are pure (tested against saved responses); fetchers take a fetch function so the
 // Worker and tests can share them.
 
-export type FeedId = 'fts' | 'cf' | 'ted' | 'sam';
+export type FeedId = 'fts' | 'cf' | 'ted' | 'sam' | 'grants';
 
 export interface Notice {
   /** Stable across re-ingests: `${feed}:${native id}`. */
@@ -27,6 +27,7 @@ export const FEEDS: Record<FeedId, { name: string; region: string; home: string 
   cf: { name: 'UK Contracts Finder', region: 'UK', home: 'https://www.contractsfinder.service.gov.uk' },
   ted: { name: 'EU TED', region: 'Europe', home: 'https://ted.europa.eu' },
   sam: { name: 'US SAM.gov', region: 'North America', home: 'https://sam.gov' },
+  grants: { name: 'US Grants.gov (funding calls)', region: 'North America', home: 'https://www.grants.gov' },
 };
 
 type Fetch = typeof fetch;
@@ -265,6 +266,62 @@ export async function fetchSam(f: Fetch, since: Date, apiKey: string): Promise<N
     const res = await f(`https://api.sam.gov/opportunities/v2/search?${q}`, { headers: UA });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText} from api.sam.gov`);
     for (const n of parseSam((await res.json()) as { opportunitiesData?: SamOpp[] })) out.set(n.id, n);
+  }
+  return [...out.values()];
+}
+
+// ---------------------------------------------------------------- Grants.gov (US federal funding calls)
+
+interface GrantsHit {
+  id: string;
+  number?: string;
+  title?: string;
+  agency?: string;
+  agencyCode?: string;
+  openDate?: string;
+  closeDate?: string;
+  oppStatus?: string;
+  docType?: string;
+}
+
+const usDate = (s: unknown): string | null => {
+  const m = typeof s === 'string' ? s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/) : null;
+  return m ? `${m[3]}-${m[1]}-${m[2]}` : null;
+};
+
+/** Grants.gov search hits. The search matches the keyword anywhere in a listing, which pulls in broad research
+ * announcements, so the description carries only agency and number: relevance is judged on the title. */
+export function parseGrants(body: { data?: { oppHits?: GrantsHit[] } }): Notice[] {
+  return (body.data?.oppHits ?? [])
+    .filter((h) => h.id && h.title)
+    .map((h) => ({
+      id: `grants:${h.id}`,
+      feed: 'grants' as const,
+      title: clip(h.title, 400),
+      description: clip(`${h.agency ?? ''} funding opportunity ${h.number ?? ''} (${h.oppStatus ?? 'posted'}).`, 1000),
+      buyer: clip(h.agency ?? h.agencyCode ?? '', 200),
+      country: 'United States',
+      region: 'North America',
+      url: `https://www.grants.gov/search-results-detail/${encodeURIComponent(h.id)}`,
+      publishedAt: usDate(h.openDate) ?? new Date().toISOString().slice(0, 10),
+      deadline: usDate(h.closeDate),
+      value: null,
+      currency: null,
+      cpv: [],
+      noticeType: h.oppStatus === 'forecasted' ? 'Funding call (forecast)' : 'Funding call',
+    }));
+}
+
+export async function fetchGrants(f: Fetch): Promise<Notice[]> {
+  const out = new Map<string, Notice>();
+  for (const keyword of ['battery', 'lithium', 'energy storage']) {
+    const res = await f('https://api.grants.gov/v1/api/search2', {
+      method: 'POST',
+      headers: { ...UA, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ keyword, oppStatuses: 'forecasted|posted', rows: 100 }),
+    });
+    if (!res.ok) throw new Error(`Grants.gov HTTP ${res.status}`);
+    for (const n of parseGrants((await res.json()) as { data?: { oppHits?: GrantsHit[] } })) if (!out.has(n.id)) out.set(n.id, n);
   }
   return [...out.values()];
 }
