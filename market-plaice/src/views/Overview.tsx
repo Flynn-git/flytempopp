@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { manufacturers } from '../data/manufacturers';
-import { accounts } from '../data/accounts';
+import { isLive } from '../lib/orgs';
+import { SignalList } from './Signals';
 import { competitors } from '../data/competitors';
 import { api, STAGES, type FeedStatus, type LiveNotice } from '../lib/api';
 import { caseMetrics } from '../lib/business';
@@ -18,6 +18,8 @@ export function Overview() {
   const [feeds, setFeeds] = useState<FeedStatus | null>(null);
   const region = app.region === 'Global' ? '' : app.region;
   const year = new Date().getFullYear();
+  const manufacturers = useMemo(() => app.makers.filter(isLive), [app.makers]);
+  const accounts = useMemo(() => app.accounts.filter(isLive), [app.accounts]);
 
   useEffect(() => {
     let off = false;
@@ -36,7 +38,12 @@ export function Overview() {
         if ((p.status === 'Construction' || p.status === 'Planned') && p.sop && p.sop >= year - 1 && (!region || p.region === region))
           rows.push({ maker: m.name, id: m.id, site: p.site, sop: p.sop, status: p.status });
     return rows.sort((a, b) => a.sop - b.sop);
-  }, [region, year]);
+  }, [manufacturers, region, year]);
+  // Why now: organisations with the most recent signal activity.
+  const hot = [...manufacturers, ...accounts]
+    .filter((o) => (o.meta?.momentum ?? 0) > 0 && (!region || o.region === region))
+    .sort((a, b) => (b.meta!.momentum ?? 0) - (a.meta!.momentum ?? 0))
+    .slice(0, 8);
   const span = [year - 1, year, year + 1, year + 2];
 
   const topMakers = manufacturers.filter((m) => !region || m.plants.some((p) => p.region === region)).map((m) => ({ m, s: makerScore(m).score })).sort((a, b) => b.s - a.s).slice(0, 5);
@@ -60,6 +67,26 @@ export function Overview() {
           <a href="#pipeline"><b className={due.length ? 'warn' : ''}>{due.length}</b><small>Next steps due in 7 days</small></a>
         </div>
       </section>
+
+      <div className="grid2">
+        <section className="panel">
+          <h3>Why now: most signal activity</h3>
+          {hot.length ? (
+            <ol className="rank">
+              {hot.map((o) => (
+                <li key={o.id}>
+                  <span><a href={`#org-${o.id}`}>{o.name}</a><br /><small className="muted">{o.meta!.signals_90d} signal{o.meta!.signals_90d === 1 ? '' : 's'} in 90 days · latest {fmtDate(o.meta!.last_signal_at)}</small></span>
+                  <Score value={o.meta!.momentum ?? 0} />
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="muted">{app.mode === 'remote' ? 'No recent signals yet: news, funding and hiring are checked every 6 hours.' : 'Signals need the backend.'}</p>
+          )}
+          <a href="#signals">All signals →</a> · <a href="#leads">New leads from funding →</a>
+        </section>
+        <SignalList title="Latest signals on tracked organisations" query={{ matched: '1', days: 30, sort: 'score', limit: 6 }} compact />
+      </div>
 
       <section className="panel">
         <h2>Integration windows: pre-production sites by start of production</h2>

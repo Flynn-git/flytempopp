@@ -1,0 +1,597 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	xmlns:inf="https://informa.com/ns/feed/1.0/"
+>
+
+<channel>
+	<title>Energy-Storage.News</title>
+	<atom:link href="https://www.energy-storage.news/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.energy-storage.news/</link>
+	<description>Global news, analysis and opinion on energy storage innovation and technologies</description>
+	<lastBuildDate>Thu, 24 Dec 2026 07:09:41 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	
+
+<image>
+	<url>https://www.energy-storage.news/wp-content/uploads/2021/04/cropped-esn-icon-32x32.png</url>
+	<title>Energy-Storage.News</title>
+	<link>https://www.energy-storage.news/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+	<item>
+		<title>Year in Review: TWAICE on the BESS industry’s shifting approach to battery analytics</title>
+		<link>https://www.energy-storage.news/year-in-review-twaice-on-the-bess-industrys-shifting-approach-to-battery-analytics/</link>
+		
+		<dc:creator><![CDATA[April Bonner]]></dc:creator>
+		<pubDate>Thu, 24 Dec 2026 07:09:39 +0000</pubDate>
+				<category><![CDATA[Analysis]]></category>
+		<category><![CDATA[Features]]></category>
+		<category><![CDATA[Interviews]]></category>
+		<category><![CDATA[ai]]></category>
+		<category><![CDATA[analytics]]></category>
+		<category><![CDATA[analytics software]]></category>
+		<category><![CDATA[asset management]]></category>
+		<category><![CDATA[battery]]></category>
+		<category><![CDATA[battery analytics]]></category>
+		<category><![CDATA[bess]]></category>
+		<category><![CDATA[bms]]></category>
+		<category><![CDATA[soc calculation]]></category>
+		<category><![CDATA[twaice]]></category>
+		<category><![CDATA[usa]]></category>
+		<category><![CDATA[year in review]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111917</guid>
+
+					<description><![CDATA[Stephan Rohr, Founder and Co-CEO of TWAICE, discusses how the industry's approach to battery analytics is changing, as part of our annual Year in Review series.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/02/Twaice_battery-Lab_people-768x512.jpg" />	</item><item>
+		<title>A year in Energy-Storage.news exclusive Guest Blogs Part Two: July to December</title>
+		<link>https://www.energy-storage.news/a-year-in-energy-storage-news-exclusive-guest-blogs-part-two-july-to-december/</link>
+		
+		<dc:creator><![CDATA[Andy Colthorpe]]></dc:creator>
+		<pubDate>Thu, 24 Dec 2026 06:58:15 +0000</pubDate>
+				<category><![CDATA[Features]]></category>
+		<category><![CDATA[Guest blog]]></category>
+		<category><![CDATA[bankability]]></category>
+		<category><![CDATA[contract negotiation]]></category>
+		<category><![CDATA[data centre]]></category>
+		<category><![CDATA[degradation]]></category>
+		<category><![CDATA[grid-forming]]></category>
+		<category><![CDATA[ldes]]></category>
+		<category><![CDATA[market research]]></category>
+		<category><![CDATA[optimisation]]></category>
+		<category><![CDATA[second life]]></category>
+		<category><![CDATA[system integration]]></category>
+		<category><![CDATA[trends]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111919</guid>
+
+					<description><![CDATA[It’s Part 2 in our full recap of Energy-Storage.news Guest Blogs, covering the second half of 2026.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/primergy-767x511.jpeg" />	</item><item>
+		<title>Hithium and Rept Battero sign BESS deals in Thailand and Japan</title>
+		<link>https://www.energy-storage.news/hithium-and-rept-battero-sign-bess-deals-in-thailand-and-japan/</link>
+		
+		<dc:creator><![CDATA[Carrie Xiao]]></dc:creator>
+		<pubDate>Thu, 24 Dec 2026 06:07:40 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[energystorageasia]]></category>
+		<category><![CDATA[hithium]]></category>
+		<category><![CDATA[japan]]></category>
+		<category><![CDATA[rept]]></category>
+		<category><![CDATA[StorageAsia]]></category>
+		<category><![CDATA[supply deal]]></category>
+		<category><![CDATA[thailand]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111928</guid>
+
+					<description><![CDATA[Major Chinese energy storage players Hithium and Rept Battero have announced deals that advance their position in markets across Asia.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/REPT-low-res.jpg" />	</item><item>
+		<title>Year in Review: IPP ContourGlobal on &#8216;solar after sunset&#8217; and why Europe needs a better tolling and PPA culture</title>
+		<link>https://www.energy-storage.news/year-in-review-ipp-contourglobal-on-solar-after-sunset-and-why-europe-needs-a-better-tolling-and-ppa-culture/</link>
+		
+		<dc:creator><![CDATA[Andy Colthorpe]]></dc:creator>
+		<pubDate>Wed, 23 Dec 2026 14:58:51 +0000</pubDate>
+				<category><![CDATA[Features]]></category>
+		<category><![CDATA[Interviews]]></category>
+		<category><![CDATA[chile]]></category>
+		<category><![CDATA[contourglobal]]></category>
+		<category><![CDATA[contracted revenues]]></category>
+		<category><![CDATA[ipp]]></category>
+		<category><![CDATA[macse]]></category>
+		<category><![CDATA[ppa]]></category>
+		<category><![CDATA[solar pv]]></category>
+		<category><![CDATA[solar-plus-storage]]></category>
+		<category><![CDATA[tolling]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111899</guid>
+
+					<description><![CDATA[Antonio Cammisecra, president and CEO of developer ContourGlobal, takes part in our annual Q&#038;A series.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/ContourGlobal-low-res.jpg" />	</item><item>
+		<title>Year in Review: Flow battery tech startup CMBLU on why the market needs more than lithium-ion</title>
+		<link>https://www.energy-storage.news/year-in-review-organic-flow-battery-tech-startup-cmblu-on-why-the-market-needs-more-than-lithium-ion/</link>
+		
+		<dc:creator><![CDATA[April Bonner]]></dc:creator>
+		<pubDate>Wed, 23 Dec 2026 13:38:05 +0000</pubDate>
+				<category><![CDATA[Analysis]]></category>
+		<category><![CDATA[Features]]></category>
+		<category><![CDATA[Interviews]]></category>
+		<category><![CDATA[battery]]></category>
+		<category><![CDATA[bess]]></category>
+		<category><![CDATA[cmblu]]></category>
+		<category><![CDATA[data centre]]></category>
+		<category><![CDATA[ldes]]></category>
+		<category><![CDATA[usa]]></category>
+		<category><![CDATA[year in review]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111830</guid>
+
+					<description><![CDATA[Year in Review series perspectives, from long-duration energy storage (LDES) to data centres, from Giovanni Damato, President of CMBLU Energy]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/1795104350485-768x576.jpg" />	</item><item>
+		<title>NeoVolta signs 9GWh supply agreement with US SK On subsidiary</title>
+		<link>https://www.energy-storage.news/neovolta-signs-9gwh-supply-agreement-with-us-sk-on-subsidiary/</link>
+		
+		<dc:creator><![CDATA[April Bonner]]></dc:creator>
+		<pubDate>Wed, 23 Dec 2026 13:19:16 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[battery]]></category>
+		<category><![CDATA[bess]]></category>
+		<category><![CDATA[domestic manufacturing]]></category>
+		<category><![CDATA[feoc]]></category>
+		<category><![CDATA[neovolta]]></category>
+		<category><![CDATA[sk on]]></category>
+		<category><![CDATA[south korea]]></category>
+		<category><![CDATA[supply agreement]]></category>
+		<category><![CDATA[usa]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111834</guid>
+
+					<description><![CDATA[Battery energy storage system (BESS) manufacturer NeoVolta has signed a 9GWh supply agreement with a US subsidiary of South Korean company SK On.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/09/SK-On-NeoVolta-Signing-768x511.jpg" />	</item><item>
+		<title>Best of ESN Premium in 2026</title>
+		<link>https://www.energy-storage.news/best-of-esn-premium-in-2026/</link>
+		
+		<dc:creator><![CDATA[Cameron Murray]]></dc:creator>
+		<pubDate>Wed, 23 Dec 2026 13:06:17 +0000</pubDate>
+				<category><![CDATA[Editor's blog]]></category>
+		<category><![CDATA[Features]]></category>
+		<category><![CDATA[argentina]]></category>
+		<category><![CDATA[australia]]></category>
+		<category><![CDATA[baaja]]></category>
+		<category><![CDATA[bess prices]]></category>
+		<category><![CDATA[bw ess]]></category>
+		<category><![CDATA[california]]></category>
+		<category><![CDATA[catl]]></category>
+		<category><![CDATA[china]]></category>
+		<category><![CDATA[engie]]></category>
+		<category><![CDATA[ess inc]]></category>
+		<category><![CDATA[feoc]]></category>
+		<category><![CDATA[flexible connection agreements]]></category>
+		<category><![CDATA[germany]]></category>
+		<category><![CDATA[hyperstrong]]></category>
+		<category><![CDATA[italy]]></category>
+		<category><![CDATA[ldes]]></category>
+		<category><![CDATA[long duration energy storage]]></category>
+		<category><![CDATA[macse]]></category>
+		<category><![CDATA[marek kubik]]></category>
+		<category><![CDATA[nextpower]]></category>
+		<category><![CDATA[pjm]]></category>
+		<category><![CDATA[prevalon]]></category>
+		<category><![CDATA[section 301]]></category>
+		<category><![CDATA[sk on]]></category>
+		<category><![CDATA[sodium ion]]></category>
+		<category><![CDATA[south australia]]></category>
+		<category><![CDATA[trump]]></category>
+		<category><![CDATA[ul9540a]]></category>
+		<category><![CDATA[valo]]></category>
+		<category><![CDATA[wartsila]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111869</guid>
+
+					<description><![CDATA[2026 has seen huge policy upheaval, critical market development and potentially pivotal technology progress, and we’ve been there at every key juncture to bring you exclusive analysis and commentary as part of ESN Premium.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/Untitled-December-23-2026-at-12.03.00-2-767x402.png" />	</item><item>
+		<title>A year in Energy-Storage.news exclusive Guest Blogs, Part One: January to June 2026</title>
+		<link>https://www.energy-storage.news/a-year-in-energy-storage-news-exclusive-guest-blogs-part-one-january-to-june-2026/</link>
+		
+		<dc:creator><![CDATA[Andy Colthorpe]]></dc:creator>
+		<pubDate>Wed, 23 Dec 2026 10:16:35 +0000</pubDate>
+				<category><![CDATA[Editor's blog]]></category>
+		<category><![CDATA[Features]]></category>
+		<category><![CDATA[Guest blog]]></category>
+		<category><![CDATA[bankability]]></category>
+		<category><![CDATA[commissioning]]></category>
+		<category><![CDATA[data centre]]></category>
+		<category><![CDATA[ercot]]></category>
+		<category><![CDATA[fire safety]]></category>
+		<category><![CDATA[guest blogs]]></category>
+		<category><![CDATA[long-duration energy storage]]></category>
+		<category><![CDATA[optimisation]]></category>
+		<category><![CDATA[quality assurance]]></category>
+		<category><![CDATA[system integration]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111852</guid>
+
+					<description><![CDATA[From ERCOT and CAISO optimisation analysis to contracting, procurement and much more, here are Energy-Storage.news' Guest Blogs of 2026, Part 1.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/Kiwa-PI-Berlin-Jan26-Picture2.png" />	</item><item>
+		<title>Hithium announces new BESS for LDES era: an analysis and comparison</title>
+		<link>https://www.energy-storage.news/hithium-announces-new-bess-for-ldes-era-an-analysis-and-comparison/</link>
+		
+		<dc:creator><![CDATA[Liam Critchley]]></dc:creator>
+		<pubDate>Wed, 23 Dec 2026 10:08:44 +0000</pubDate>
+				<category><![CDATA[Analysis]]></category>
+		<category><![CDATA[Features]]></category>
+		<category><![CDATA[hithium]]></category>
+		<category><![CDATA[ldes]]></category>
+		<category><![CDATA[long duration]]></category>
+		<category><![CDATA[new products]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111855</guid>
+
+					<description><![CDATA[Hithium recently announced a BESS designed for long-duration energy storage (LDES) applications, but how does it work and how does it compare to other solutions out there?]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/image-13-768x432.png" />	<inf:category slug="premium"><![CDATA[Premium]]></inf:category>
+	</item><item>
+		<title>India’s standalone battery storage tenders risk a race to the bottom on tariffs, IEEFA says</title>
+		<link>https://www.energy-storage.news/indias-standalone-battery-storage-tenders-risk-a-race-to-the-bottom-on-tariffs-ieefa-says/</link>
+		
+		<dc:creator><![CDATA[Andy Colthorpe]]></dc:creator>
+		<pubDate>Wed, 23 Dec 2026 09:27:41 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[competitive solicitation]]></category>
+		<category><![CDATA[contracted revenues]]></category>
+		<category><![CDATA[economics]]></category>
+		<category><![CDATA[energystorageindia]]></category>
+		<category><![CDATA[ieefa]]></category>
+		<category><![CDATA[india]]></category>
+		<category><![CDATA[merchant]]></category>
+		<category><![CDATA[revenue stacking]]></category>
+		<category><![CDATA[tender]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111837</guid>
+
+					<description><![CDATA[Price competition across many gigawatts of tenders has put many projects in India’s required and rapid buildout of battery storage resources at risk of becoming unviable.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/tata-power-bess-pic-2-767x447.jpg" />	</item><item>
+		<title>Global BESS deployments: down 5% in November, but up 41% year-to-date</title>
+		<link>https://www.energy-storage.news/global-bess-deployments-down-5-in-november-but-up-41-year-to-date/</link>
+		
+		<dc:creator><![CDATA[Cameron Murray]]></dc:creator>
+		<pubDate>Tue, 22 Dec 2026 15:05:21 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[globaldeploymentsroundup]]></category>
+		<category><![CDATA[uk]]></category>
+		<category><![CDATA[usa]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111817</guid>
+
+					<description><![CDATA[Just over 19GWh of grid-scale BESS came online globally in November, 5% lower than the same period last year, but the figure for January-November is up 41%.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/11/image-767x424.png" />	<inf:category slug="premium"><![CDATA[Premium]]></inf:category>
+	</item><item>
+		<title>A new day for the energy transition</title>
+		<link>https://www.energy-storage.news/a-new-day-for-the-energy-transition/</link>
+		
+		<dc:creator><![CDATA[Andy Colthorpe]]></dc:creator>
+		<pubDate>Tue, 22 Dec 2026 14:53:49 +0000</pubDate>
+				<category><![CDATA[Analysis]]></category>
+		<category><![CDATA[Features]]></category>
+		<category><![CDATA[data centre]]></category>
+		<category><![CDATA[decarbonisation]]></category>
+		<category><![CDATA[electrification]]></category>
+		<category><![CDATA[energy transition]]></category>
+		<category><![CDATA[fossil fuel]]></category>
+		<category><![CDATA[iea]]></category>
+		<category><![CDATA[trump]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111775</guid>
+
+					<description><![CDATA[Chris Nelder takes stock of current trends in the wake of the US midterm elections and a wave of electrification through renewables taking hold across the globe.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/Vogtle_NPP-767x511.jpg" />	</item><item>
+		<title>Texas regulator clears cost recovery for six Xcel BESS project PPAs across three states</title>
+		<link>https://www.energy-storage.news/texas-regulator-clears-cost-recovery-for-six-xcel-bess-project-ppas-across-three-states/</link>
+		
+		<dc:creator><![CDATA[April Bonner]]></dc:creator>
+		<pubDate>Tue, 22 Dec 2026 14:07:16 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[battery]]></category>
+		<category><![CDATA[bess]]></category>
+		<category><![CDATA[new mexico]]></category>
+		<category><![CDATA[nextera]]></category>
+		<category><![CDATA[nextera energy]]></category>
+		<category><![CDATA[nextera energy resources]]></category>
+		<category><![CDATA[oklahoma]]></category>
+		<category><![CDATA[public utility commission of texas]]></category>
+		<category><![CDATA[puct]]></category>
+		<category><![CDATA[rfp]]></category>
+		<category><![CDATA[spp]]></category>
+		<category><![CDATA[texas]]></category>
+		<category><![CDATA[usa]]></category>
+		<category><![CDATA[xcel energy]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111765</guid>
+
+					<description><![CDATA[The Public Utility Commission of Texas (PUCT) has decided to allow utility Xcel Energy to recover costs associated with six battery energy storage systems (BESS) in Texas, Oklahoma, and New Mexico.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/Screenshot-146-767x437.png" />	</item><item>
+		<title>Energy-Storage.news most-read news stories of 2026</title>
+		<link>https://www.energy-storage.news/energy-storage-news-most-read-news-stories-of-2026/</link>
+		
+		<dc:creator><![CDATA[Andy Colthorpe]]></dc:creator>
+		<pubDate>Tue, 22 Dec 2026 11:57:28 +0000</pubDate>
+				<category><![CDATA[Editor's blog]]></category>
+		<category><![CDATA[Features]]></category>
+		<category><![CDATA[capacity market]]></category>
+		<category><![CDATA[community engagement]]></category>
+		<category><![CDATA[fire safety]]></category>
+		<category><![CDATA[flow battery]]></category>
+		<category><![CDATA[sodium-ion]]></category>
+		<category><![CDATA[uk]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111807</guid>
+
+					<description><![CDATA[Time for our yearly look back at the most-read news articles published here at Energy-Storage.news, with a mix of familiar names and some surprise inclusions.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/peak-energy-factory-768x515.jpg" />	</item><item>
+		<title>BESS is ‘a success story being failed by GB market design&#8217;</title>
+		<link>https://www.energy-storage.news/bess-is-a-success-story-being-failed-by-gb-market-design/</link>
+		
+		<dc:creator><![CDATA[Cameron Murray]]></dc:creator>
+		<pubDate>Tue, 22 Dec 2026 10:48:45 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[duration]]></category>
+		<category><![CDATA[EnergyStorageEurope]]></category>
+		<category><![CDATA[gb]]></category>
+		<category><![CDATA[market design]]></category>
+		<category><![CDATA[uk]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111776</guid>
+
+					<description><![CDATA[The UK government is not adequately modernising the energy system and thus risks failing the ‘success story’ that BESS has been to-date.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/Screenshot-2026-12-21-144913-768x487.png" />	</item><item>
+		<title>CATL sues Pentagon over &#8216;Chinese military company&#8217; designation</title>
+		<link>https://www.energy-storage.news/catl-sues-pentagon-over-chinese-military-company-designation/</link>
+		
+		<dc:creator><![CDATA[April Bonner]]></dc:creator>
+		<pubDate>Tue, 22 Dec 2026 04:23:18 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[battery]]></category>
+		<category><![CDATA[bess]]></category>
+		<category><![CDATA[catl]]></category>
+		<category><![CDATA[china]]></category>
+		<category><![CDATA[department of defense]]></category>
+		<category><![CDATA[donald trump]]></category>
+		<category><![CDATA[evs]]></category>
+		<category><![CDATA[feoc]]></category>
+		<category><![CDATA[lawsuit]]></category>
+		<category><![CDATA[trump]]></category>
+		<category><![CDATA[usa]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111768</guid>
+
+					<description><![CDATA[Leading China-based battery manufacturer CATL has filed a lawsuit against the US Department of Defense (DoD).]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/470bf8e3-dba3-47c7-8ea2-6fce24687b19-768x576.jpg" />	</item><item>
+		<title>LEAG and HyperStrong partner for second 1.6GWh BESS in Germany</title>
+		<link>https://www.energy-storage.news/leag-and-hyperstrong-partner-for-second-1-6gwh-bess-in-germany/</link>
+		
+		<dc:creator><![CDATA[Cameron Murray]]></dc:creator>
+		<pubDate>Mon, 21 Dec 2026 14:44:28 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[germany]]></category>
+		<category><![CDATA[hyperstrong]]></category>
+		<category><![CDATA[LEAG]]></category>
+		<category><![CDATA[storagegermany]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111758</guid>
+
+					<description><![CDATA[Power firm LEAG and system integrator HyperStrong have partnered for a 400MW/1.6GWh BESS in Germany, the Mehrum Power Plant, their second project of that size.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/09/image-4-768x503.png" />	</item><item>
+		<title>Massachusetts city council approves US$280 million agreement for 2,800MWh Jupiter Power BESS</title>
+		<link>https://www.energy-storage.news/massachusetts-city-council-approves-us280-million-agreement-for-2800mwh-jupiter-power-bess/</link>
+		
+		<dc:creator><![CDATA[April Bonner]]></dc:creator>
+		<pubDate>Mon, 21 Dec 2026 14:04:11 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[battery]]></category>
+		<category><![CDATA[bess]]></category>
+		<category><![CDATA[construction]]></category>
+		<category><![CDATA[hithium]]></category>
+		<category><![CDATA[jupiter power]]></category>
+		<category><![CDATA[labour]]></category>
+		<category><![CDATA[lfp]]></category>
+		<category><![CDATA[massachusetts]]></category>
+		<category><![CDATA[usa]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111711</guid>
+
+					<description><![CDATA[The Everett City Council of Massachusetts has approved an agreement with developer Jupiter Power for its 700MW/2,800MWh Trimount energy storage project in the US state.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/article-bess-storage-march-22-edited-768x432.jpg" />	</item><item>
+		<title>New Jersey approves 810MW of BESS through state energy storage programme</title>
+		<link>https://www.energy-storage.news/new-jersey-approves-810mw-of-bess-through-state-energy-storage-programme/</link>
+		
+		<dc:creator><![CDATA[April Bonner]]></dc:creator>
+		<pubDate>Mon, 21 Dec 2026 14:02:08 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[battery]]></category>
+		<category><![CDATA[bess]]></category>
+		<category><![CDATA[BESS procurement]]></category>
+		<category><![CDATA[marec action]]></category>
+		<category><![CDATA[new jersey]]></category>
+		<category><![CDATA[northland power]]></category>
+		<category><![CDATA[project awards]]></category>
+		<category><![CDATA[usa]]></category>
+		<category><![CDATA[zenobe]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111715</guid>
+
+					<description><![CDATA[The New Jersey Board of Public Utilities (NJBPU) has approved 810MW of battery energy storage system (BESS) capacity across five projects in the US state.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/pexels-alexa-v-mato-1162295356-26647055-edited-768x432.jpg" />	</item><item>
+		<title>Dominican Republic’s President Abinader inaugurates first battery storage project to connect to main power grid</title>
+		<link>https://www.energy-storage.news/dominican-republic-president-inaugurates-first-battery-storage-project-main-power-grid/</link>
+		
+		<dc:creator><![CDATA[Andy Colthorpe]]></dc:creator>
+		<pubDate>Mon, 21 Dec 2026 13:05:55 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[aes]]></category>
+		<category><![CDATA[dominican republic]]></category>
+		<category><![CDATA[esslatam]]></category>
+		<category><![CDATA[joint venture]]></category>
+		<category><![CDATA[latin america]]></category>
+		<category><![CDATA[storagelatam]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111745</guid>
+
+					<description><![CDATA[The first large-scale battery energy storage system (BESS) to connect to the Dominican Republic’s main power grid has gone into commercial operation.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/dominican-abinader-adre-766x431.jpeg" />	</item><item>
+		<title>Türkiye made energy storage the price of grid access: here&#8217;s what four years of data since shows</title>
+		<link>https://www.energy-storage.news/turkiye-made-energy-storage-the-price-of-grid-access-heres-what-four-years-of-data-since-shows/</link>
+		
+		<dc:creator><![CDATA[Andy Colthorpe]]></dc:creator>
+		<pubDate>Mon, 21 Dec 2026 09:00:46 +0000</pubDate>
+				<category><![CDATA[Analysis]]></category>
+		<category><![CDATA[Features]]></category>
+		<category><![CDATA[Guest blog]]></category>
+		<category><![CDATA[duration]]></category>
+		<category><![CDATA[grid access]]></category>
+		<category><![CDATA[grid connection]]></category>
+		<category><![CDATA[modelling]]></category>
+		<category><![CDATA[primary reserve]]></category>
+		<category><![CDATA[regulator]]></category>
+		<category><![CDATA[revenue modelling]]></category>
+		<category><![CDATA[Türkiye]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111723</guid>
+
+					<description><![CDATA[Türkiye's renewables developers were handed an energy storage-shaped 'golden ticket' for grid access that could hold lessons for other regions reshaping their grid connection processes, writes Ihsan Bahadir.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/Figure1_Turkiye_storage_duration-768x432.png" />	</item><item>
+		<title>Interview: BW ESS&#8217;s Erik Strømsø on expansion, MACSE returns and BESS supplier consolidation</title>
+		<link>https://www.energy-storage.news/interview-bw-esss-erik-stromso-expansion-macse-returns-bess-supplier-consolidation/</link>
+		
+		<dc:creator><![CDATA[Cameron Murray]]></dc:creator>
+		<pubDate>Fri, 18 Dec 2026 12:36:36 +0000</pubDate>
+				<category><![CDATA[Features]]></category>
+		<category><![CDATA[Interviews]]></category>
+		<category><![CDATA[bw ess]]></category>
+		<category><![CDATA[EnergyStorageEurope]]></category>
+		<category><![CDATA[france]]></category>
+		<category><![CDATA[germany]]></category>
+		<category><![CDATA[italy]]></category>
+		<category><![CDATA[macse]]></category>
+		<category><![CDATA[merchant]]></category>
+		<category><![CDATA[optimisation]]></category>
+		<category><![CDATA[project financing]]></category>
+		<category><![CDATA[spain]]></category>
+		<category><![CDATA[uk]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111698</guid>
+
+					<description><![CDATA[We catch up with the CEO of BESS owner-operator BW ESS Erik Strømsø following a busy 2026, with the company now among Europe’s leading owner-operators.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/02/Screenshot-2026-02-27-102001-768x440.jpg" />	<inf:category slug="premium"><![CDATA[Premium]]></inf:category>
+	</item><item>
+		<title>Gigawatt-hour-scale projects and growth outside of China defined 2026 in battery storage, Benchmark says</title>
+		<link>https://www.energy-storage.news/gigawatt-hour-scale-projects-and-growth-outside-of-china-defined-2026-in-battery-storage-benchmark-says/</link>
+		
+		<dc:creator><![CDATA[Andy Colthorpe]]></dc:creator>
+		<pubDate>Fri, 18 Dec 2026 10:03:27 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[benchmark mineral intelligence]]></category>
+		<category><![CDATA[china]]></category>
+		<category><![CDATA[data centre]]></category>
+		<category><![CDATA[deployment figures]]></category>
+		<category><![CDATA[forecasts]]></category>
+		<category><![CDATA[market research]]></category>
+		<category><![CDATA[trends]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111669</guid>
+
+					<description><![CDATA[This year saw a wave of gigawatt-hour-scale battery storage projects built in ten different countries, with total storage deployments expected to rise 34% from 2025 figures.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/grenergy-elena-planta-2-800x533-1-768x512.jpg" />	</item><item>
+		<title>EnBW, Luxcara and ju:niz, Tesvolt &#038; Envision advance 3.5GWh of 4/5-hour German BESS ahead of 2027 FID deadline</title>
+		<link>https://www.energy-storage.news/enbw-luxcara-juniz-tesvolt-envision-advance-3-5gw-4-5-hour-germany-bess-2027-fid-deadline/</link>
+		
+		<dc:creator><![CDATA[Cameron Murray]]></dc:creator>
+		<pubDate>Fri, 18 Dec 2026 09:54:17 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[enbw]]></category>
+		<category><![CDATA[envision]]></category>
+		<category><![CDATA[germany]]></category>
+		<category><![CDATA[ju:niz]]></category>
+		<category><![CDATA[ldes]]></category>
+		<category><![CDATA[luxcara]]></category>
+		<category><![CDATA[storagegermany]]></category>
+		<category><![CDATA[tesvolt]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111687</guid>
+
+					<description><![CDATA[A flurry of Germany project news: EnBW has taken FID on a 2.7GWh BESS, Luxcara is proceeding to construction on a 600MWh one, while ju:niz Energy, Tesvolt &#038; Envision have reached RTB on a 240MWh system.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/Juniz-Tesvolt-Envision-766x450.jpg" />	</item><item>
+		<title>Making the Most of Every Ray: The Next Chapter of Solar and Energy Storage</title>
+		<link>https://www.energy-storage.news/making-the-most-of-every-ray-the-next-chapter-of-solar-and-energy-storage/</link>
+		
+		<dc:creator><![CDATA[Solar Media Staff]]></dc:creator>
+		<pubDate>Fri, 18 Dec 2026 08:46:07 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[grid-forming]]></category>
+		<category><![CDATA[huawei]]></category>
+		<category><![CDATA[inverter]]></category>
+		<category><![CDATA[pcs]]></category>
+		<category><![CDATA[renewables integration]]></category>
+		<category><![CDATA[solar]]></category>
+		<guid isPermaLink="false">https://www.energy-storage.news/?p=111680</guid>
+
+					<description><![CDATA[The convergence of solar, storage and grid-supporting technologies is reshaping how clean electricity is generated, managed and delivered.]]></description>
+		
+		
+		
+		<enclosure url="https://www.energy-storage.news/wp-content/uploads/2026/12/Key-Visual-low-res-768x432.jpg" />	<inf:category slug="sponsored"><![CDATA[Sponsored]]></inf:category>
+	</item></channel></rss>

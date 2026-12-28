@@ -1,8 +1,13 @@
 // market:plaice Worker: serves the built app (static assets) and the /api backend on D1.
 import { ingest, type FeedEnv } from './ingest';
 import { gateConfigured, isAuthorised, login, logout, signInPage, withPrivateHeaders } from './gate';
+import { body, fail, HttpError, isoDay, json, optNum, optStr, str, uid } from './http';
+import { deliverEvents, eventStmt, integrationStatus, listEvents, type EntityName, type EventEnv } from './events';
+import { createOrg, deleteOrg, ensureSeeded, getOrg, listOrgs, syncOrgs, updateOrg } from './orgs';
+import { createSignal, deleteSignal, getSignal, ingestSignals, listSignals, patchSignal, SIGNAL_FEEDS, suggestions } from './signals';
+import type { SignalFeed } from '../shared/signals';
 
-export interface Env extends FeedEnv {
+export interface Env extends FeedEnv, EventEnv {
   DB: D1Database;
   ASSETS: Fetcher;
   /** Shared team token. Required unless ALLOW_OPEN is "true" (local dev only). */
@@ -10,32 +15,7 @@ export interface Env extends FeedEnv {
   ALLOW_OPEN?: string;
 }
 
-const VERSION = '0.2.0';
-
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-const fail = (status: number, error: string) => json({ error }, status);
-
-class HttpError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
-}
-
-
-async function body<T>(req: Request): Promise<T> {
-  try {
-    return (await req.json()) as T;
-  } catch {
-    throw new HttpError(400, 'Body must be JSON');
-  }
-}
-
-const str = (v: unknown, max = 2000) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const optStr = (v: unknown, max = 2000) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
-const optNum = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
-const isoDay = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
-const uid = () => crypto.randomUUID();
+const VERSION = '0.3.0';
 
 // ------------------------------------------------------------------ resources
 
@@ -43,6 +23,7 @@ const uid = () => crypto.randomUUID();
 type Coerce = (v: unknown) => unknown;
 interface Table {
   name: string;
+  entity: EntityName;
   cols: Record<string, Coerce>;
   required: string[];
   order: string;
@@ -52,6 +33,7 @@ interface Table {
 const TABLES: Record<string, Table> = {
   contacts: {
     name: 'contacts',
+    entity: 'contact',
     cols: {
       name: (v) => str(v, 200), role: (v) => str(v, 200), org: (v) => str(v, 200), org_id: (v) => optStr(v, 100),
       email: (v) => str(v, 200), phone: (v) => str(v, 60), linkedin: (v) => str(v, 400), notes: (v) => str(v, 4000), owner: (v) => str(v, 100),
@@ -62,6 +44,7 @@ const TABLES: Record<string, Table> = {
   },
   pipeline: {
     name: 'pipeline',
+    entity: 'pipeline',
     cols: {
       kind: (v) => (['maker', 'account', 'notice'].includes(v as string) ? v : 'account'),
       ref_id: (v) => str(v, 200), title: (v) => str(v, 300),
@@ -75,6 +58,7 @@ const TABLES: Record<string, Table> = {
   },
   business_cases: {
     name: 'business_cases',
+    entity: 'business_case',
     cols: {
       pipeline_id: (v) => str(v, 100),
       status: (v) => (['Draft', 'Ready', 'Shared', 'Agreed'].includes(v as string) ? v : 'Draft'),
@@ -90,6 +74,7 @@ const TABLES: Record<string, Table> = {
   },
   activities: {
     name: 'activities',
+    entity: 'activity',
     cols: {
       pipeline_id: (v) => optStr(v, 100), contact_id: (v) => optStr(v, 100),
       type: (v) => (['email', 'call', 'meeting', 'note', 'linkedin'].includes(v as string) ? v : 'note'),
@@ -98,6 +83,19 @@ const TABLES: Record<string, Table> = {
     required: ['type'],
     order: 'at DESC',
     filters: ['pipeline_id', 'contact_id'],
+  },
+  // Ids of records in other systems (CRM etc.). One per record per system: posting again updates it.
+  external_refs: {
+    name: 'external_refs',
+    entity: 'external_ref',
+    cols: {
+      entity: (v) => (['org', 'contact', 'pipeline'].includes(v as string) ? v : 'org'),
+      entity_id: (v) => str(v, 200), system: (v) => str(v, 40).toLowerCase(), external_id: (v) => str(v, 200),
+      url: (v) => str(v, 500), synced_at: (v) => optStr(v, 40),
+    },
+    required: ['entity_id', 'system'],
+    order: 'updated_at DESC',
+    filters: ['entity', 'entity_id', 'system'],
   },
 };
 
@@ -122,13 +120,21 @@ async function createRow(env: Env, t: Table, input: Record<string, unknown>) {
   for (const [k, c] of Object.entries(t.cols)) row[k] = c(input[k]);
   for (const r of t.required) if (!row[r]) throw new HttpError(400, `${r} is required`);
   const keys = Object.keys(row);
-  const conflict = t.name === 'pipeline' ? ' ON CONFLICT (kind, ref_id) DO NOTHING' : t.name === 'business_cases' ? ' ON CONFLICT (pipeline_id) DO NOTHING' : '';
-  await env.DB.prepare(`INSERT INTO ${t.name} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})${conflict}`)
+  const conflict =
+    t.name === 'pipeline' ? ' ON CONFLICT (kind, ref_id) DO NOTHING'
+    : t.name === 'business_cases' ? ' ON CONFLICT (pipeline_id) DO NOTHING'
+    : t.name === 'external_refs' ? ` ON CONFLICT (entity, entity_id, system) DO UPDATE SET external_id = excluded.external_id, url = excluded.url, synced_at = excluded.synced_at, updated_at = datetime('now')`
+    : '';
+  const res = await env.DB.prepare(`INSERT INTO ${t.name} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})${conflict}`)
     .bind(...keys.map((k) => row[k]))
     .run();
-  if (t.name === 'pipeline') return env.DB.prepare('SELECT * FROM pipeline WHERE kind = ? AND ref_id = ?').bind(row.kind, row.ref_id).first();
-  if (t.name === 'business_cases') return env.DB.prepare('SELECT * FROM business_cases WHERE pipeline_id = ?').bind(row.pipeline_id).first();
-  return env.DB.prepare(`SELECT * FROM ${t.name} WHERE id = ?`).bind(row.id).first();
+  const saved =
+    t.name === 'pipeline' ? await env.DB.prepare('SELECT * FROM pipeline WHERE kind = ? AND ref_id = ?').bind(row.kind, row.ref_id).first()
+    : t.name === 'business_cases' ? await env.DB.prepare('SELECT * FROM business_cases WHERE pipeline_id = ?').bind(row.pipeline_id).first()
+    : t.name === 'external_refs' ? await env.DB.prepare('SELECT * FROM external_refs WHERE entity = ? AND entity_id = ? AND system = ?').bind(row.entity, row.entity_id, row.system).first()
+    : await env.DB.prepare(`SELECT * FROM ${t.name} WHERE id = ?`).bind(row.id).first();
+  if (res.meta.changes && saved) await eventStmt(env.DB, `${t.entity}.created`, t.entity, String(saved.id), saved).run();
+  return saved;
 }
 
 async function updateRow(env: Env, t: Table, id: string, input: Record<string, unknown>) {
@@ -141,14 +147,22 @@ async function updateRow(env: Env, t: Table, id: string, input: Record<string, u
   }
   if (!sets.length) throw new HttpError(400, 'Nothing to update');
   if (t.name !== 'activities') sets.push(`updated_at = datetime('now')`);
-  const res = await env.DB.prepare(`UPDATE ${t.name} SET ${sets.join(', ')} WHERE id = ?`).bind(...args, id).run();
-  if (!res.meta.changes) throw new HttpError(404, 'Not found');
-  return env.DB.prepare(`SELECT * FROM ${t.name} WHERE id = ?`).bind(id).first();
+  const before = await env.DB.prepare(`SELECT * FROM ${t.name} WHERE id = ?`).bind(id).first();
+  if (!before) throw new HttpError(404, 'Not found');
+  await env.DB.prepare(`UPDATE ${t.name} SET ${sets.join(', ')} WHERE id = ?`).bind(...args, id).run();
+  const after = (await env.DB.prepare(`SELECT * FROM ${t.name} WHERE id = ?`).bind(id).first())!;
+  const changed = Object.fromEntries(Object.keys(t.cols).filter((k) => k in input && before[k] !== after[k]).map((k) => [k, { from: before[k], to: after[k] }]));
+  if (Object.keys(changed).length) {
+    const type = t.name === 'pipeline' && 'stage' in changed ? 'pipeline.stage_changed' : `${t.entity}.updated`;
+    await eventStmt(env.DB, type, t.entity, id, { changed, record: after }).run();
+  }
+  return after;
 }
 
 async function deleteRow(env: Env, t: Table, id: string) {
   const res = await env.DB.prepare(`DELETE FROM ${t.name} WHERE id = ?`).bind(id).run();
   if (!res.meta.changes) throw new HttpError(404, 'Not found');
+  await eventStmt(env.DB, `${t.entity}.deleted`, t.entity, id, {}).run();
   return { ok: true };
 }
 
@@ -229,7 +243,11 @@ async function feedStatus(env: Env) {
   const { results } = await env.DB.prepare(
     `SELECT r.* FROM feed_runs r JOIN (SELECT feed, MAX(id) AS id FROM feed_runs GROUP BY feed) l ON r.id = l.id`,
   ).all();
-  const counts = await env.DB.prepare(`SELECT feed, COUNT(*) AS n FROM notices GROUP BY feed`).all();
+  const counts = await env.DB.prepare(
+    `SELECT feed, COUNT(*) AS n FROM notices GROUP BY feed
+     UNION ALL SELECT CASE source WHEN 'ukri' THEN 'funding' WHEN 'jobs' THEN 'hiring' WHEN 'team' THEN 'team' ELSE 'news' END AS feed, COUNT(*) AS n
+     FROM signals GROUP BY 1`,
+  ).all();
   return { runs: results, counts: counts.results, samConfigured: Boolean(env.SAM_API_KEY) };
 }
 
@@ -256,6 +274,42 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
   if (!(await isAuthorised(req, env))) return fail(401, 'Missing or wrong access token');
 
   if (res === 'me') return json({ ok: true });
+  await ensureSeeded(env.DB);
+
+  if (res === 'orgs') {
+    if (!id && m === 'GET') return json(await listOrgs(env.DB, url));
+    if (!id && m === 'POST') return json(await createOrg(env.DB, await body(req)), 201);
+    if (id && m === 'GET') {
+      const o = await getOrg(env.DB, id);
+      return o ? json(o) : fail(404, 'Not found');
+    }
+    if (id && m === 'PATCH') return json(await updateOrg(env.DB, id, await body(req)));
+    if (id && m === 'DELETE') return json(await deleteOrg(env.DB, id));
+  }
+
+  if (res === 'signals') {
+    if (id === 'suggestions' && m === 'GET') return json(await suggestions(env.DB));
+    if (!id && m === 'GET') return json(await listSignals(env.DB, url));
+    if (!id && m === 'POST') return json(await createSignal(env.DB, await body(req), str(req.headers.get('X-Author'), 100)), 201);
+    const sid = id ? decodeURIComponent(id) : '';
+    if (sid && m === 'GET') {
+      const sig = await getSignal(env.DB, sid);
+      return sig ? json(sig) : fail(404, 'Not found');
+    }
+    if (sid && m === 'PATCH') return json(await patchSignal(env.DB, sid, await body(req)));
+    if (sid && m === 'DELETE') return json(await deleteSignal(env.DB, sid));
+  }
+
+  // Integrations: pull the change log, see webhook status, push records in from another system.
+  if (res === 'events' && m === 'GET') {
+    return json(await listEvents(env.DB, Number(url.searchParams.get('after')) || 0, Number(url.searchParams.get('limit')) || 100, url.searchParams.get('type')));
+  }
+  if (res === 'integrations' && m === 'GET') return json(await integrationStatus(env));
+  if (res === 'integrations' && id === 'deliver' && m === 'POST') return json(await deliverEvents(env));
+  if (res === 'sync' && id === 'orgs' && m === 'POST') {
+    const b = await body<{ system?: string; records?: Record<string, unknown>[] }>(req);
+    return json(await syncOrgs(env.DB, b.system ?? '', b.records ?? []));
+  }
 
   if (res === 'notices') {
     if (!id && m === 'GET') return json(await listNotices(env, url));
@@ -278,7 +332,12 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
     if (id === 'run' && m === 'POST') {
       const feed = url.searchParams.get('feed') ?? undefined;
       const days = Number(url.searchParams.get('days')) || undefined;
-      const result = ingest(env, { only: feed as never, days });
+      const isSignal = (SIGNAL_FEEDS as string[]).includes(feed ?? '');
+      const result: Promise<unknown[]> = isSignal
+        ? ingestSignals(env, feed as SignalFeed)
+        : feed
+          ? ingest(env, { only: feed as never, days })
+          : Promise.all([ingest(env, { days }), ingestSignals(env)]).then(([a, b]) => [...a, ...b]);
       // Long runs continue after the response.
       ctx.waitUntil(result.catch(() => undefined));
       return json(await Promise.race([result, new Promise((r) => setTimeout(() => r({ started: true }), 25000))]));
@@ -302,12 +361,22 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
   return fail(404, 'No such endpoint');
 }
 
+// Must match the second cron in wrangler.jsonc. Not exported: every named export of the entry module is treated as a Worker handler.
+const SIGNALS_CRON = '47 */6 * * *';
+
 export default {
   async fetch(req, env, ctx): Promise<Response> {
     return withPrivateHeaders(await route(req, env, ctx));
   },
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(ingest(env, {}));
+  // Two schedules so each run stays inside per-invocation limits: tenders, then signals half an hour later.
+  async scheduled(event, env, ctx) {
+    const run = async () => {
+      await ensureSeeded(env.DB);
+      if (event.cron === SIGNALS_CRON) await ingestSignals(env);
+      else await ingest(env, {});
+      await deliverEvents(env);
+    };
+    ctx.waitUntil(run());
   },
 } satisfies ExportedHandler<Env>;
 
@@ -321,7 +390,10 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   if (url.pathname === '/logout') return logout(req);
   if (url.pathname.startsWith('/api')) {
     try {
-      return await api(req, env, url, ctx);
+      const res = await api(req, env, url, ctx);
+      // Push changes to the webhook straight away; the cron retries anything that fails.
+      if (env.WEBHOOK_URL && req.method !== 'GET' && res.ok) ctx.waitUntil(deliverEvents(env).catch(() => undefined));
+      return res;
     } catch (e) {
       if (e instanceof HttpError) return fail(e.status, e.message);
       console.error(e);

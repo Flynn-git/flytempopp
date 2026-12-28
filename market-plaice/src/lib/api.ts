@@ -1,6 +1,10 @@
 // Data access for market:plaice.
 // Remote mode talks to the Worker API (/api, D1). If the API is unreachable (static preview,
 // offline) the app runs in local mode on browser storage with the same shapes, so every view works.
+import { seedRecords, type OrgRecord } from '../../shared/orgs';
+import type { SignalKind } from '../../shared/signals';
+
+export type { OrgRecord };
 
 export type Kind = 'maker' | 'account' | 'notice';
 export type TrackId = 'cells' | 'clients';
@@ -46,7 +50,29 @@ export interface FeedStatus {
   samConfigured: boolean;
 }
 
-type Table = 'contacts' | 'pipeline' | 'activities' | 'business_cases';
+export interface SignalRow {
+  id: string; source: string; kind: SignalKind; title: string; summary: string; url: string; published_at: string | null;
+  org_hint: string; value: number | null; currency: string | null; score: number; tags: string[];
+  status: 'new' | 'useful' | 'dismissed'; first_seen: string; org_ids: string[];
+}
+
+export interface SignalQuery {
+  org?: string; kind?: string; status?: string; matched?: '1' | '0'; q?: string; days?: number; min?: number; sort?: 'score' | 'new'; limit?: number; offset?: number;
+}
+
+export interface Suggestion { name: string; awards: number; total: number; latest: string | null; best: number; top_title: string; top_id: string }
+
+export interface ExternalRef {
+  id: string; entity: 'org' | 'contact' | 'pipeline'; entity_id: string; system: string; external_id: string; url: string; synced_at: string | null;
+}
+
+export interface IntegrationStatus {
+  webhook: { configured: boolean; signed: boolean; pending: number; failed: number; lastDelivered: string | null; lastError: string | null };
+  events: { latestId: number };
+  externalRefs: { system: string; entity: string; n: number }[];
+}
+
+type Table = 'contacts' | 'pipeline' | 'activities' | 'business_cases' | 'external_refs';
 type Row = { id: string } & Record<string, unknown>;
 
 export interface NoticeQuery {
@@ -90,10 +116,18 @@ export class Api {
     safeSet(TOKEN_KEY, t);
   }
 
+  /** Name sent with changes so the backend can attribute them (set from Settings). */
+  author = '';
+
   private async req<T = unknown>(method: string, path: string, data?: unknown): Promise<T> {
     const res = await fetch(`api/${path}`, {
       method,
-      headers: { Accept: 'application/json', ...(data ? { 'Content-Type': 'application/json' } : {}), ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}) },
+      headers: {
+        Accept: 'application/json',
+        ...(data ? { 'Content-Type': 'application/json' } : {}),
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+        ...(this.author ? { 'X-Author': encodeURIComponent(this.author).slice(0, 100) } : {}),
+      },
       body: data ? JSON.stringify(data) : undefined,
     });
     if (res.status === 401 || res.status === 503) throw new Error('locked');
@@ -196,6 +230,104 @@ export class Api {
 
   async runFeeds(days?: number) {
     return this.req<unknown>('POST', `feeds/run${days ? `?days=${days}` : ''}`);
+  }
+
+  // ---- organisations
+
+  async orgs(): Promise<OrgRecord[]> {
+    if (this.mode === 'remote') return this.req('GET', 'orgs');
+    let rows = this.load('orgs') as unknown as OrgRecord[];
+    if (!rows.length) {
+      rows = seedRecords();
+      this.save('orgs', rows as unknown as Row[]);
+    }
+    return rows;
+  }
+
+  async createOrg(o: Partial<OrgRecord>): Promise<OrgRecord> {
+    if (this.mode === 'remote') return this.req('POST', 'orgs', o);
+    const rows = await this.orgs();
+    const base = (o.name ?? 'org').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'org';
+    let id = base;
+    for (let i = 2; rows.some((r) => r.id === id); i++) id = `${base}-${i}`;
+    const row = { aliases: [], region: 'Europe', hq: '', website: '', sector: o.kind === 'maker' ? 'Cell manufacturing' : 'Automotive', priority: null, owner: '', status: 'Target', summary: '', angle: '', notes: '', data: {}, ...o, id, source: 'team', created_at: now(), updated_at: now() } as OrgRecord;
+    this.save('orgs', [...rows, row] as unknown as Row[]);
+    return row;
+  }
+
+  async updateOrg(id: string, o: Partial<OrgRecord>): Promise<OrgRecord> {
+    if (this.mode === 'remote') return this.req('PATCH', `orgs/${encodeURIComponent(id)}`, o);
+    const rows = await this.orgs();
+    const i = rows.findIndex((r) => r.id === id);
+    if (i < 0) throw new Error('Not found');
+    rows[i] = { ...rows[i], ...o, data: { ...rows[i].data, ...(o.data ?? {}) }, updated_at: now() };
+    this.save('orgs', rows as unknown as Row[]);
+    return rows[i];
+  }
+
+  async deleteOrg(id: string): Promise<{ archived: boolean }> {
+    if (this.mode === 'remote') return this.req('DELETE', `orgs/${encodeURIComponent(id)}`);
+    const rows = await this.orgs();
+    const o = rows.find((r) => r.id === id);
+    if (o?.source === 'seed') {
+      await this.updateOrg(id, { status: 'Archived' });
+      return { archived: true };
+    }
+    this.save('orgs', rows.filter((r) => r.id !== id) as unknown as Row[]);
+    return { archived: false };
+  }
+
+  // ---- signals (feeds need the backend; signals the team adds work locally too)
+
+  async signals(q: SignalQuery): Promise<{ total: number; signals: SignalRow[] }> {
+    if (this.mode === 'remote') {
+      const p = new URLSearchParams();
+      for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== '') p.set(k, String(v));
+      return this.req('GET', `signals?${p}`);
+    }
+    const rows = (this.load('signals') as unknown as SignalRow[]).filter(
+      (s) => (!q.org || s.org_ids.includes(q.org)) && (!q.kind || s.kind === q.kind) && (q.status ? s.status === q.status : s.status !== 'dismissed') && (!q.q || s.title.toLowerCase().includes(q.q.toLowerCase())),
+    );
+    return { total: rows.length, signals: rows };
+  }
+
+  async addSignal(s: Partial<SignalRow>): Promise<SignalRow> {
+    if (this.mode === 'remote') return this.req('POST', 'signals', s);
+    const row = { source: 'team', kind: 'note', summary: '', url: '', org_hint: '', value: null, currency: null, score: 70, tags: ['added by team'], status: 'useful', org_ids: [], published_at: now().slice(0, 10), first_seen: now(), ...s, id: `team:${uid()}` } as SignalRow;
+    this.save('signals', [row, ...this.load('signals')] as Row[]);
+    return row;
+  }
+
+  async patchSignal(id: string, patch: { status?: SignalRow['status']; org_ids?: string[] }): Promise<SignalRow> {
+    if (this.mode === 'remote') return this.req('PATCH', `signals/${encodeURIComponent(id)}`, patch);
+    const rows = this.load('signals') as unknown as SignalRow[];
+    const i = rows.findIndex((r) => r.id === id);
+    if (i < 0) throw new Error('Not found');
+    rows[i] = { ...rows[i], ...patch };
+    this.save('signals', rows as unknown as Row[]);
+    return rows[i];
+  }
+
+  async deleteSignal(id: string) {
+    if (this.mode === 'remote') return this.req('DELETE', `signals/${encodeURIComponent(id)}`);
+    this.save('signals', this.load('signals').filter((r) => r.id !== id));
+  }
+
+  async suggestions(): Promise<Suggestion[]> {
+    return this.mode === 'remote' ? this.req('GET', 'signals/suggestions') : [];
+  }
+
+  async integrations(): Promise<IntegrationStatus | null> {
+    return this.mode === 'remote' ? this.req('GET', 'integrations') : null;
+  }
+
+  async externalRefs(entity: ExternalRef['entity'], entityId: string): Promise<ExternalRef[]> {
+    if (this.mode === 'remote') return this.req('GET', `external_refs?entity=${entity}&entity_id=${encodeURIComponent(entityId)}`);
+    return (this.load('external_refs') as unknown as ExternalRef[]).filter((r) => r.entity === entity && r.entity_id === entityId);
+  }
+
+  async runFeed(feed: string) {
+    return this.req<unknown>('POST', `feeds/run?feed=${encodeURIComponent(feed)}`);
   }
 
   async contactsCsv(): Promise<string> {

@@ -1,26 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
-import { manufacturers } from '../data/manufacturers';
-import { accounts } from '../data/accounts';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { programmes } from '../data/programmes';
 import { clientPersonas, makerPersonas } from '../data/competitors';
-import { CLIENT_SECTORS, type Account, type Manufacturer, type MakerTier } from '../data/types';
+import { CLIENT_SECTORS, PRIORITIES, type MakerTier, type OrgMeta, type Priority } from '../data/types';
 import { accountScore, makerScore } from '../lib/score';
-import { api, type Contact, type LiveNotice } from '../lib/api';
+import { api, type Contact, type ExternalRef, type LiveNotice, type OrgRecord } from '../lib/api';
 import { fmtDate, linkedInSearch } from '../lib/format';
+import { findOrg, isLive, orgName } from '../lib/orgs';
+import { makerToRecord, accountToRecord } from '../../shared/orgs';
 import { useApp } from '../state';
 import { Tracker } from '../components/Tracker';
+import { OrgForm, blankOrg } from '../components/OrgForm';
 import { noticeHash } from './Opportunities';
+import { SignalList } from './Signals';
 import { ConfirmButton, Empty, Ext, Field, Modal, Pill, Score, Select } from '../components/ui';
 
-export type Org = { kind: 'maker'; m: Manufacturer } | { kind: 'account'; a: Account };
-
-export const findOrg = (id: string): Org | null => {
-  const m = manufacturers.find((x) => x.id === id);
-  if (m) return { kind: 'maker', m };
-  const a = accounts.find((x) => x.id === id);
-  return a ? { kind: 'account', a } : null;
-};
-export const orgName = (id: string | null) => (id ? manufacturers.find((x) => x.id === id)?.name ?? accounts.find((x) => x.id === id)?.name ?? id : '');
+export { findOrg, orgName };
+export type { Org } from '../lib/orgs';
 
 const TIERS: MakerTier[] = ['Tier-1 incumbent', 'Challenger', 'Next-gen chemistry', 'Defence & high-power'];
 
@@ -30,19 +25,83 @@ function StageTag({ refId }: { refId: string }) {
   return p ? <Pill tone="accent">{p.stage}</Pill> : null;
 }
 
-export function Makers() {
-  const { region } = useApp();
-  const [tier, setTier] = useState<MakerTier | ''>('');
+/** Priority, owner and recent signal activity: the sales layer on top of the curated profile. */
+function SalesTags({ meta }: { meta?: OrgMeta }) {
+  if (!meta) return null;
+  return (
+    <>
+      {meta.priority && <Pill tone={meta.priority === 'A' ? 'accent' : ''}>Priority {meta.priority}</Pill>}
+      {meta.status !== 'Target' && <Pill tone="dim">{meta.status}</Pill>}
+      {meta.owner && <Pill tone="dim">{meta.owner}</Pill>}
+      {(meta.momentum ?? 0) > 0 && <Pill tone="hot">Why now {meta.momentum}</Pill>}
+    </>
+  );
+}
+
+type Sort = 'fit' | 'momentum' | 'priority' | 'name';
+const SORTS: Sort[] = ['fit', 'momentum', 'priority', 'name'];
+const SORT_LABEL: Record<Sort, string> = { fit: 'Best fit', momentum: 'Why now', priority: 'Priority', name: 'Name' };
+const prioRank = (p?: Priority | null) => (p ? PRIORITIES.indexOf(p) : 9);
+
+function useListControls() {
   const [q, setQ] = useState('');
+  const [sort, setSort] = useState<Sort>('fit');
+  const [prio, setPrio] = useState<Priority | ''>('');
+  const [mine, setMine] = useState(false);
+  const [adding, setAdding] = useState(false);
+  return { q, setQ, sort, setSort, prio, setPrio, mine, setMine, adding, setAdding };
+}
+
+function sortRows<T extends { s: { score: number }; o: { name: string; meta?: OrgMeta } }>(rows: T[], sort: Sort): T[] {
+  return [...rows].sort((a, b) =>
+    sort === 'momentum' ? (b.o.meta?.momentum ?? 0) - (a.o.meta?.momentum ?? 0) || b.s.score - a.s.score
+    : sort === 'priority' ? prioRank(a.o.meta?.priority) - prioRank(b.o.meta?.priority) || b.s.score - a.s.score
+    : sort === 'name' ? a.o.name.localeCompare(b.o.name)
+    : b.s.score - a.s.score,
+  );
+}
+
+function ListFilters({ c, extra, count, noun }: { c: ReturnType<typeof useListControls>; extra: ReactNode; count: number; noun: string }) {
+  const app = useApp();
+  return (
+    <div className="filters">
+      <input type="search" placeholder="Search" value={c.q} onChange={(e) => c.setQ(e.target.value)} aria-label={`Search ${noun}`} />
+      {extra}
+      <Select label="Priority" value={c.prio} onChange={c.setPrio} options={PRIORITIES} all="Any priority" />
+      <label className="sel"><span className="sr">Sort</span>
+        <select value={c.sort} onChange={(e) => c.setSort(e.target.value as Sort)} aria-label="Sort">
+          {SORTS.map((k) => <option key={k} value={k}>Sort: {SORT_LABEL[k]}</option>)}
+        </select>
+      </label>
+      {app.sender && <label className="check"><input type="checkbox" checked={c.mine} onChange={(e) => c.setMine(e.target.checked)} /> Mine</label>}
+      <span className="muted">{count} {noun}</span>
+      <span className="grow" />
+      <button onClick={() => c.setAdding(true)}>Add organisation</button>
+    </div>
+  );
+}
+
+const ownerMatch = (meta: OrgMeta | undefined, mine: boolean, me: string) => !mine || (meta?.owner ?? '').toLowerCase() === me.toLowerCase();
+
+export function Makers() {
+  const { region, makers, sender } = useApp();
+  const [tier, setTier] = useState<MakerTier | ''>('');
+  const c = useListControls();
+  const q = c.q;
   const rows = useMemo(
     () =>
-      manufacturers
-        .filter((m) => region === 'Global' || m.region === region || m.plants.some((p) => p.region === region))
-        .filter((m) => !tier || m.tier === tier)
-        .filter((m) => !q || `${m.name} ${m.chemistries.join(' ')} ${m.formats.join(' ')} ${m.hq}`.toLowerCase().includes(q.toLowerCase()))
-        .map((m) => ({ m, s: makerScore(m) }))
-        .sort((a, b) => b.s.score - a.s.score),
-    [region, tier, q],
+      sortRows(
+        makers
+          .filter(isLive)
+          .filter((m) => region === 'Global' || m.region === region || m.plants.some((p) => p.region === region))
+          .filter((m) => !tier || m.tier === tier)
+          .filter((m) => !c.prio || m.meta?.priority === c.prio)
+          .filter((m) => ownerMatch(m.meta, c.mine, sender))
+          .filter((m) => !q || `${m.name} ${m.chemistries.join(' ')} ${m.formats.join(' ')} ${m.hq} ${m.meta?.aliases.join(' ') ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+          .map((m) => ({ m, o: m, s: makerScore(m) })),
+        c.sort,
+      ),
+    [makers, region, tier, q, c.prio, c.mine, c.sort, sender],
   );
   return (
     <div className="view">
@@ -50,11 +109,8 @@ export function Makers() {
         <h1>Cell manufacturers</h1>
         <p>Who is building new cells, where and when: ranked by how open the window is to integrate before designs and customer validation lock.</p>
       </header>
-      <div className="filters">
-        <input type="search" placeholder="Search maker, chemistry, format" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search makers" />
-        <Select label="Tier" value={tier} onChange={setTier} options={TIERS} all="All tiers" />
-        <span className="muted">{rows.length} makers</span>
-      </div>
+      <ListFilters c={c} count={rows.length} noun="makers" extra={<Select label="Tier" value={tier} onChange={setTier} options={TIERS} all="All tiers" />} />
+      {c.adding && <AddOrg kind="maker" onClose={() => c.setAdding(false)} />}
       <div className="cards">
         {rows.map(({ m, s }) => {
           const next = m.plants.filter((p) => p.status === 'Construction' || p.status === 'Planned').sort((a, b) => (a.sop ?? 9999) - (b.sop ?? 9999))[0];
@@ -66,8 +122,9 @@ export function Makers() {
               </div>
               <div className="row wrap gap">
                 <Pill>{m.tier}</Pill>
-                <Pill tone="dim">{m.hq}</Pill>
+                {m.hq && <Pill tone="dim">{m.hq}</Pill>}
                 <StageTag refId={m.id} />
+                <SalesTags meta={m.meta} />
               </div>
               <p>{m.window}</p>
               <small className="muted">{m.chemistries.join(' · ')}</small>
@@ -81,18 +138,24 @@ export function Makers() {
 }
 
 export function Clients() {
-  const { region } = useApp();
+  const { region, accounts, sender } = useApp();
   const [sector, setSector] = useState<(typeof CLIENT_SECTORS)[number] | ''>('');
-  const [q, setQ] = useState('');
+  const c = useListControls();
+  const q = c.q;
   const rows = useMemo(
     () =>
-      accounts
-        .filter((a) => region === 'Global' || a.region === region)
-        .filter((a) => !sector || a.sector === sector)
-        .filter((a) => !q || `${a.name} ${a.need} ${a.hq}`.toLowerCase().includes(q.toLowerCase()))
-        .map((a) => ({ a, s: accountScore(a) }))
-        .sort((x, y) => y.s.score - x.s.score),
-    [region, sector, q],
+      sortRows(
+        accounts
+          .filter(isLive)
+          .filter((a) => region === 'Global' || a.region === region)
+          .filter((a) => !sector || a.sector === sector)
+          .filter((a) => !c.prio || a.meta?.priority === c.prio)
+          .filter((a) => ownerMatch(a.meta, c.mine, sender))
+          .filter((a) => !q || `${a.name} ${a.need} ${a.hq} ${a.meta?.aliases.join(' ') ?? ''}`.toLowerCase().includes(q.toLowerCase()))
+          .map((a) => ({ a, o: a, s: accountScore(a) })),
+        c.sort,
+      ),
+    [accounts, region, sector, q, c.prio, c.mine, c.sort, sender],
   );
   return (
     <div className="view">
@@ -100,11 +163,8 @@ export function Clients() {
         <h1>Prospective clients</h1>
         <p>Organisations whose products depend on choosing and modelling cells: automotive, drones, aerospace, defence, storage and robotics.</p>
       </header>
-      <div className="filters">
-        <input type="search" placeholder="Search company or need" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search clients" />
-        <Select label="Sector" value={sector} onChange={setSector} options={CLIENT_SECTORS} all="All sectors" />
-        <span className="muted">{rows.length} organisations</span>
-      </div>
+      <ListFilters c={c} count={rows.length} noun="organisations" extra={<Select label="Sector" value={sector} onChange={setSector} options={CLIENT_SECTORS} all="All sectors" />} />
+      {c.adding && <AddOrg kind="account" onClose={() => c.setAdding(false)} />}
       <div className="cards">
         {rows.map(({ a, s }) => (
           <a key={a.id} className="card" href={`#org-${a.id}`}>
@@ -114,8 +174,9 @@ export function Clients() {
             </div>
             <div className="row wrap gap">
               <Pill>{a.sector}</Pill>
-              <Pill tone="dim">{a.hq}</Pill>
+              {a.hq && <Pill tone="dim">{a.hq}</Pill>}
               <StageTag refId={a.id} />
+              <SalesTags meta={a.meta} />
             </div>
             <p>{a.need}</p>
             {a.signals[0] && <small className="muted">Signal: {a.signals[0]}</small>}
@@ -126,11 +187,25 @@ export function Clients() {
   );
 }
 
+function AddOrg({ kind, onClose }: { kind: OrgRecord['kind']; onClose: () => void }) {
+  const app = useApp();
+  return (
+    <Modal title={kind === 'maker' ? 'Add cell manufacturer' : 'Add prospective client'} onClose={onClose} wide>
+      <OrgForm initial={{ ...blankOrg(kind), owner: app.sender }} onDone={(saved) => { onClose(); if (saved) location.hash = `org-${saved.id}`; }} />
+    </Modal>
+  );
+}
+
 // ------------------------------------------------------------------ organisation page
 
 export function OrgPage({ id }: { id: string }) {
-  const org = findOrg(id);
+  const app = useApp();
+  // Re-read on every change to the lists (edits, new signals).
+  const org = useMemo(() => findOrg(id), [id, app.makers, app.accounts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [editing, setEditing] = useState(false);
   if (!org) return <div className="view"><Empty>Organisation not found. <a href="#overview">Back to overview</a></Empty></div>;
+  const meta = (org.kind === 'maker' ? org.m.meta : org.a.meta);
+  const record: OrgRecord = { ...(org.kind === 'maker' ? makerToRecord(org.m) : accountToRecord(org.a)), source: meta?.source ?? 'seed' };
   const isMaker = org.kind === 'maker';
   const name = isMaker ? org.m.name : org.a.name;
   const score = isMaker ? makerScore(org.m) : accountScore(org.a);
@@ -148,15 +223,38 @@ export function OrgPage({ id }: { id: string }) {
           <h1>{name}</h1>
           <div className="row wrap gap">
             <Pill>{isMaker ? org.m.tier : org.a.sector}</Pill>
-            <Pill tone="dim">{isMaker ? org.m.hq : org.a.hq}</Pill>
-            <Ext href={url}>Website</Ext>
+            {(isMaker ? org.m.hq : org.a.hq) && <Pill tone="dim">{isMaker ? org.m.hq : org.a.hq}</Pill>}
+            <SalesTags meta={meta} />
+            {url && <Ext href={url}>Website</Ext>}
+            <button className="ghost" onClick={() => setEditing(true)}>Edit</button>
           </div>
+          {meta?.status === 'Archived' && <p className="warn small">Archived: hidden from lists. Edit to restore.</p>}
         </div>
         <div className="bigscore">
           <Score value={score.score} />
           <small>{score.reasons.join(' · ')}</small>
+          {(meta?.momentum ?? 0) > 0 && <small><b>Why now {meta!.momentum}</b>: {meta!.signals_90d} signal{meta!.signals_90d === 1 ? '' : 's'} in 90 days, latest {fmtDate(meta!.last_signal_at)}</small>}
         </div>
       </header>
+      {editing && (
+        <Modal title={`Edit ${name}`} onClose={() => setEditing(false)} wide>
+          <OrgForm initial={record} onDone={() => setEditing(false)} />
+          <div className="row between danger-zone">
+            <small className="muted">{record.source === 'seed' ? 'Curated organisations are archived, not deleted.' : 'Deleting removes the organisation; its contacts and pipeline stay.'}</small>
+            <ConfirmButton
+              label={record.source === 'seed' ? 'Archive' : 'Delete'}
+              confirm={record.source === 'seed' ? 'Confirm archive' : 'Confirm delete'}
+              onConfirm={async () => {
+                const r = await api.deleteOrg(id);
+                await app.reloadOrgs();
+                setEditing(false);
+                app.toast(r.archived ? 'Archived' : 'Deleted');
+                if (!r.archived) location.hash = isMaker ? 'cells' : 'clients';
+              }}
+            />
+          </div>
+        </Modal>
+      )}
 
       <div className="split">
         <div className="col">
@@ -172,7 +270,7 @@ export function OrgPage({ id }: { id: string }) {
             )}
             {signals.length > 0 && (
               <>
-                <h4>Signals</h4>
+                <h4>Highlights</h4>
                 <ul>{signals.map((s) => <li key={s}>{s}</li>)}</ul>
               </>
             )}
@@ -201,11 +299,19 @@ export function OrgPage({ id }: { id: string }) {
             </section>
           )}
 
+          <SignalList title="Signals: why now" query={{ org: id, limit: 30 }} orgId={id} compact />
           <LinkedOpportunities id={id} name={name} />
           <OrgContacts id={id} name={name} personas={isMaker ? makerPersonas : clientPersonas} />
         </div>
         <div className="col">
           <Tracker kind={isMaker ? 'maker' : 'account'} refId={id} title={name} track={isMaker ? 'cells' : 'clients'} seed={seed} />
+          {meta?.notes && (
+            <section className="panel">
+              <h3>Internal notes</h3>
+              <p className="pre">{meta.notes}</p>
+            </section>
+          )}
+          <SystemLinks entity="org" entityId={id} />
           <section className="panel">
             <h3>Outreach</h3>
             <p className="muted">Draft an email using this organisation's signals and angle.</p>
@@ -331,6 +437,58 @@ function OrgContacts({ id, name, personas }: { id: string; name: string; persona
         <Modal title={edit.id ? 'Edit contact' : `Add contact at ${name}`} onClose={() => setEdit(null)}>
           <ContactForm initial={edit} onDone={() => setEdit(null)} />
         </Modal>
+      )}
+    </section>
+  );
+}
+
+/** Where this record lives in other systems (CRM etc.). Filled by hand now, by sync later. */
+export function SystemLinks({ entity, entityId }: { entity: ExternalRef['entity']; entityId: string }) {
+  const app = useApp();
+  const [refs, setRefs] = useState<ExternalRef[]>([]);
+  const [f, setF] = useState({ system: '', external_id: '', url: '' });
+  const [open, setOpen] = useState(false);
+  const load = useCallback(() => api.externalRefs(entity, entityId).then(setRefs).catch(() => setRefs([])), [entity, entityId]);
+  useEffect(() => { void load(); }, [load, app.mode]);
+  return (
+    <section className="panel">
+      <div className="row between">
+        <h3>In other systems</h3>
+        <button className="ghost" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? 'Close' : 'Add link'}</button>
+      </div>
+      {refs.length ? (
+        <ul className="links">
+          {refs.map((r) => (
+            <li key={r.id} className="row between">
+              <span><b>{r.system}</b> {r.url ? <Ext href={r.url}>{r.external_id || 'Open'}</Ext> : r.external_id}{r.synced_at && <small className="muted"> · synced {fmtDate(r.synced_at)}</small>}</span>
+              <ConfirmButton label="Remove" confirm="Confirm" onConfirm={async () => { await api.remove('external_refs', r.id); await load(); }} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted small">Not linked to a CRM yet. Add the record’s id or link, or connect a CRM through the API (see Settings → Integrations).</p>
+      )}
+      {open && (
+        <form
+          className="grid2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!f.system.trim()) return app.toast('Name the system, e.g. HubSpot');
+            try {
+              await api.create<ExternalRef>('external_refs', { entity, entity_id: entityId, ...f, system: f.system.trim().toLowerCase() });
+              setF({ system: '', external_id: '', url: '' });
+              setOpen(false);
+              await load();
+            } catch (err) {
+              app.toast((err as Error).message);
+            }
+          }}
+        >
+          <Field label="System"><input id="x-system" value={f.system} onChange={(e) => setF({ ...f, system: e.target.value })} placeholder="hubspot, salesforce, pipedrive…" /></Field>
+          <Field label="Record id"><input id="x-id" value={f.external_id} onChange={(e) => setF({ ...f, external_id: e.target.value })} /></Field>
+          <Field label="Link"><input id="x-url" type="url" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="https://" /></Field>
+          <div className="row end"><button type="submit">Save link</button></div>
+        </form>
       )}
     </section>
   );

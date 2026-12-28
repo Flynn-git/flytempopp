@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppProvider, useApp, useRoute } from './state';
 import { REGIONS, type Region } from './data/types';
-import { api, type FeedStatus } from './lib/api';
+import { api, type FeedStatus, type IntegrationStatus } from './lib/api';
 import { fmtDate } from './lib/format';
 import { FEEDS } from '../shared/feeds';
 import { Field, Modal } from './components/ui';
@@ -9,12 +9,14 @@ import { Overview, Competitive } from './views/Overview';
 import { Clients, Makers, OrgPage } from './views/Orgs';
 import { NoticePage, Opportunities, ProgrammePage } from './views/Opportunities';
 import { Contacts, Outreach, Pipeline } from './views/Work';
+import { Signals } from './views/Signals';
 import { PRODUCT, COMPANY } from './config';
 
 const NAV = [
   ['overview', 'Overview'],
   ['cells', 'Cell makers'],
   ['clients', 'Clients'],
+  ['signals', 'Signals'],
   ['opportunities', 'Opportunities'],
   ['pipeline', 'Pipeline'],
   ['contacts', 'Contacts'],
@@ -26,6 +28,7 @@ function section(route: string) {
   if (route.startsWith('org-')) return 'org';
   if (route.startsWith('opp-') || route.startsWith('notice-') || route === 'programmes' || route === 'portals') return 'opportunities';
   if (route.startsWith('outreach')) return 'outreach';
+  if (route === 'leads') return 'signals';
   return route;
 }
 
@@ -37,6 +40,8 @@ function Page({ route }: { route: string }) {
   switch (route) {
     case 'cells': return <Makers />;
     case 'clients': return <Clients />;
+    case 'signals': return <Signals tab="feed" />;
+    case 'leads': return <Signals tab="leads" />;
     case 'opportunities': return <Opportunities tab="live" />;
     case 'programmes': return <Opportunities tab="programmes" />;
     case 'portals': return <Opportunities tab="portals" />;
@@ -53,9 +58,20 @@ function Settings({ onClose }: { onClose: () => void }) {
   const [token, setToken] = useState(api.token ?? '');
   const [feeds, setFeeds] = useState<FeedStatus | null>(null);
   const [running, setRunning] = useState(false);
-  useEffect(() => { if (app.mode === 'remote') void api.feeds().then(setFeeds).catch(() => undefined); }, [app.mode]);
+  const [integ, setInteg] = useState<IntegrationStatus | null>(null);
+  useEffect(() => {
+    if (app.mode !== 'remote') return;
+    void api.feeds().then(setFeeds).catch(() => undefined);
+    void api.integrations().then(setInteg).catch(() => undefined);
+  }, [app.mode]);
+  const feedRows: [string, string][] = [
+    ...(Object.keys(FEEDS) as (keyof typeof FEEDS)[]).map((f) => [f, FEEDS[f].name] as [string, string]),
+    ['news', 'Industry news (electrive, Energy-Storage.news, Battery-News)'],
+    ['funding', 'UK funding awards (UKRI Gateway to Research)'],
+    ['hiring', 'Battery hiring (company job boards)'],
+  ];
   return (
-    <Modal title="Settings" onClose={onClose}>
+    <Modal title="Settings" onClose={onClose} wide>
       <p>
         Connection:{' '}
         <b>{app.mode === 'remote' ? 'Shared database (live)' : app.mode === 'locked' ? 'Backend found: access token needed' : 'Not connected: data stays in this browser'}</b>
@@ -79,21 +95,21 @@ function Settings({ onClose }: { onClose: () => void }) {
         </Field>
         <button type="submit">Connect</button>
       </form>
-      <Field label="Your name" hint="Used in email signatures and the activity log.">
+      <Field label="Your name" hint="Used in email signatures, the activity log and the “Mine” filters.">
         <input id="s-sender" value={app.sender} onChange={(e) => app.setSender(e.target.value)} />
       </Field>
       {app.mode === 'remote' && (
         <>
-          <h3>Procurement feeds</h3>
+          <h3>Feeds</h3>
           <table>
             <thead><tr><th>Feed</th><th>Last run</th><th>Fetched / kept</th><th>Stored</th></tr></thead>
             <tbody>
-              {(Object.keys(FEEDS) as (keyof typeof FEEDS)[]).map((f) => {
+              {feedRows.map(([f, label]) => {
                 const r = feeds?.runs.find((x) => x.feed === f);
                 const n = feeds?.counts.find((x) => x.feed === f)?.n ?? 0;
                 return (
                   <tr key={f}>
-                    <td>{FEEDS[f].name}</td>
+                    <td>{label}</td>
                     <td>{f === 'sam' && !feeds?.samConfigured ? 'Needs SAM_API_KEY' : r ? (r.error ? <span className="warn">Error: {r.error}</span> : fmtDate(r.started_at)) : 'Never'}</td>
                     <td>{r ? `${r.fetched} / ${r.kept}` : '—'}</td>
                     <td>{n}</td>
@@ -119,6 +135,24 @@ function Settings({ onClose }: { onClose: () => void }) {
           >
             {running ? 'Running…' : 'Refresh feeds now'}
           </button>
+
+          <h3>Integrations</h3>
+          <p className="muted small">
+            Every change (organisations, contacts, pipeline stages, business cases, matched signals) is written to an event log, so a CRM
+            or automation tool can stay in sync without changes to this app.
+          </p>
+          <ul className="links">
+            <li>
+              <b>Webhook:</b>{' '}
+              {integ?.webhook.configured
+                ? <>sending to the configured URL{integ.webhook.signed ? ', signed' : ', unsigned (set WEBHOOK_SECRET)'} · {integ.webhook.pending} pending{integ.webhook.failed ? ` · ${integ.webhook.failed} failed` : ''}{integ.webhook.lastError ? ` · last error: ${integ.webhook.lastError}` : ''}</>
+                : 'not set. Add WEBHOOK_URL (and WEBHOOK_SECRET) as Worker secrets to push changes to Zapier, Make, n8n or a CRM.'}
+            </li>
+            <li><b>Pull API:</b> <code>GET /api/events?after=&lt;id&gt;</code> pages through changes ({integ?.events.latestId ?? 0} so far).</li>
+            <li><b>Inbound sync:</b> <code>POST /api/sync/orgs</code> with <code>{'{ system, records: [{ external_id, name, … }] }'}</code> creates or updates organisations by CRM id.</li>
+            <li><b>Linked records:</b> {integ?.externalRefs.length ? integ.externalRefs.map((r) => `${r.n} ${r.entity}${r.n === 1 ? '' : 's'} in ${r.system}`).join(', ') : 'none yet'}.</li>
+          </ul>
+          <p className="muted small">API calls from scripts use <code>Authorization: Bearer &lt;team password&gt;</code>. Details are in the README.</p>
         </>
       )}
     </Modal>
@@ -160,7 +194,7 @@ function Shell() {
       <main className="wrap">{app.loading ? <p className="muted">Connecting…</p> : <Page route={route} />}</main>
       <footer className="wrap foot">
         <span>{PRODUCT} · battery market intelligence for {COMPANY}</span>
-        <span>Live notices: UK Find a Tender, Contracts Finder, EU TED, US SAM.gov. Company data is a curated seed from public reporting: verify before acting.</span>
+        <span>Tenders: UK Find a Tender, Contracts Finder, EU TED, US SAM.gov and Grants.gov. Signals: electrive, Energy-Storage.news, Battery-News, UKRI and company job boards (each links to its source). Curated company data is from public reporting: verify before acting.</span>
       </footer>
       {settings && <Settings onClose={() => setSettings(false)} />}
       {app.toastMsg && <div className="toast" role="status">{app.toastMsg}</div>}
