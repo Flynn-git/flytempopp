@@ -285,3 +285,31 @@ describe('integrations', () => {
     expect((await call(e, 'POST', 'sync/orgs', { system: 'Hub Spot!', records: [] })).status).toBe(400);
   });
 });
+
+describe('worker entry module', () => {
+  it('exports only the default handler (Workers treat every named value export as an entrypoint)', async () => {
+    const mod = await import('../worker/index');
+    expect(Object.keys(mod)).toEqual(['default']);
+  });
+
+  it('runs tenders and signals on their own schedules', async () => {
+    const e = env();
+    const seen: string[] = [];
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      seen.push(String(input instanceof Request ? input.url : input));
+      return new Response('{}', { headers: { 'Content-Type': 'application/json' } });
+    });
+    const run = async (cron: string) => {
+      const waits: Promise<unknown>[] = [];
+      await worker.scheduled!({ cron } as ScheduledController, e, { waitUntil: (p: Promise<unknown>) => waits.push(p) } as unknown as ExecutionContext);
+      await Promise.all(waits);
+    };
+    await run('47 */6 * * *');
+    expect(seen.some((u) => /ukri|electrive/.test(u))).toBe(true);
+    expect(seen.some((u) => /ted\.europa/.test(u))).toBe(false);
+    seen.length = 0;
+    await run('17 */6 * * *');
+    expect(seen.some((u) => /ted\.europa/.test(u))).toBe(true);
+    expect(seen.some((u) => /ukri/.test(u))).toBe(false);
+  });
+});

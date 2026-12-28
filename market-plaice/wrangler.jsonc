@@ -24,7 +24,7 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Tenders at :17, signals (news, funding, hiring) at :47; SIGNALS_CRON in worker/index.ts must match.
+  // Tenders at :17, signals (news, funding, hiring) at :47; SIGNALS_CRON in worker/index.ts must match the second.
   "triggers": { "crons": ["17 */6 * * *", "47 */6 * * *"] },
   "observability": { "enabled": true }
   // Secrets (npx wrangler secret put NAME): APP_TOKEN (required), SAM_API_KEY (optional, enables the US feed).

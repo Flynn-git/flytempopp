@@ -230,3 +230,33 @@ ol.timeline p { margin: 4px 0 0; font-size: 14px; white-space: pre-wrap; }
 details { border-top: 1px solid var(--line); padding: 8px 0; }
 summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* sales tags, signals, organisation form */
+.pill.hot { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.grow { flex: 1 1 auto; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; min-height: 44px; }
+.check input, .checklist input { width: auto; min-height: 0; }
+.signals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.signal { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: grid; gap: 4px; }
+.signal.funding, .signal.hiring { border-left-color: var(--accent); }
+.signal.note { border-left-color: var(--ink); }
+.signal.useful { background: var(--soft); }
+.signal h4 { margin: 0; font-size: 15px; line-height: 1.3; }
+.signal p { margin: 0; color: var(--muted); }
+.sighead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sighead .score { margin-left: auto; }
+.signal .row .ghost { min-height: 36px; padding: 0 10px; font-size: 14px; }
+.checklist { list-style: none; padding: 0; margin: 8px 0; max-height: 300px; overflow: auto; display: grid; gap: 2px; }
+.checklist label { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+.orgform fieldset { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px 4px; margin: 0 0 14px; }
+.orgform legend { font-weight: 600; padding: 0 6px; }
+.plantrow { display: grid; grid-template-columns: 2fr 1fr 1.2fr 1.1fr .8fr .7fr 1.6fr auto; gap: 6px; margin-bottom: 8px; align-items: center; }
+.danger-zone { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.bigscore small b { color: var(--ink); }
+@media (max-width: 760px) {
+  .plantrow { grid-template-columns: 1fr 1fr; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .plantrow button { grid-column: span 2; }
+}
+.sigfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sigactions { display: flex; gap: 2px; margin-left: auto; }
+.showall { margin-top: 8px; }

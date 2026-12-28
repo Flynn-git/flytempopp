@@ -361,7 +361,8 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
   return fail(404, 'No such endpoint');
 }
 
-export const SIGNALS_CRON = '47 */6 * * *';
+// Must match the second cron in wrangler.jsonc. Not exported: every named export of the entry module is treated as a Worker handler.
+const SIGNALS_CRON = '47 */6 * * *';
 
 export default {
   async fetch(req, env, ctx): Promise<Response> {

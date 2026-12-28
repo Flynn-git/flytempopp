@@ -5,6 +5,8 @@ Global battery market intelligence for About:Energy. It replaces the earlier UK 
 1. **Cell manufacturers**: who is building new cells and plants, and where the window is open to integrate early (before SOP, while samples and customer validation are still being set).
 2. **Prospective data-platform clients**: organisations with battery-intensive programmes (automotive, drones, aerospace and eVTOL, defence, storage, robotics), plus live tenders and funding programmes.
 
+Every organisation is an editable record in the shared database (priority, owner, status, aliases, notes, job board), seeded from the curated list and open to additions. **Buying signals** (industry news, UK funding awards, battery hiring, team intel) are matched to organisations and roll up into a **why now** score, and funding recipients nobody tracks yet show up as **new leads**. An **integration layer** (event log, signed webhook, inbound sync, record links) keeps the app ready for a CRM without depending on one.
+
 Around both: an **opportunity tracker** per organisation, tender or programme (stage, owner, next step, activity log), a **business case builder** (problem, why now, value, cost to serve, customer return, payback, risks, decision-makers; copyable summary), contacts (import and export CSV), outreach drafting with logging, a pipeline board and a competitive landscape.
 
 ## How it works
@@ -13,9 +15,9 @@ Around both: an **opportunity tracker** per organisation, tender or programme (s
 |---|---|
 | `src/` | React + TypeScript front end (Vite). Hash routes (`#cells`, `#org-agratas`, `#opportunities`, …). |
 | `worker/` | Cloudflare Worker: serves the built app and the `/api` backend. |
-| `migrations/` | D1 (SQLite) schema: notices, contacts, pipeline, activities, business cases, feed runs. |
-| `shared/` | Feed adapters and the battery-relevance classifier, used by the Worker, scripts and tests. |
-| `src/data/` | Curated reference data: cell makers and sites, prospective clients, programmes, competitors, target roles. Seeded from public reporting to late 2026: **verify dates before quoting them.** |
+| `migrations/` | D1 (SQLite) schema: notices, contacts, pipeline, activities, business cases, feed runs, organisations, signals, events, external references. |
+| `shared/` | Feed and signal adapters, the battery-relevance classifier and organisation matching, used by the Worker, scripts and tests. |
+| `shared/data/`, `src/data/` | Curated reference data: cell makers and sites, prospective clients, programmes, competitors, target roles. Seeded from public reporting to late 2026: **verify dates before quoting them.** The organisation list seeds the `orgs` table once; after that the database is the source of truth. |
 
 **Live feeds.** A cron trigger (every 6 hours) pulls:
 
@@ -25,7 +27,18 @@ Around both: an **opportunity tracker** per organisation, tender or programme (s
 | UK Contracts Finder (OCDS API) | UK lower-value notices | nothing |
 | EU TED (API v3) | All EU/EEA notices, queried by battery, accumulator, UAV and testing CPV codes plus keywords | nothing |
 | US SAM.gov (Opportunities API v2) | US federal opportunities | `SAM_API_KEY` secret (free key from a SAM.gov account) |
+| US Grants.gov (search2 API) | Forecast and posted federal funding calls on batteries and storage | nothing |
 
+**Signals.** A second cron (every 6 hours, 30 minutes after the tenders) pulls:
+
+| Source | What it gives | How it is matched |
+|---|---|---|
+| electrive, Energy-Storage.news, Battery-News (RSS) | Industry news | Whole-word mention of an organisation's name or alias (case-sensitive; ambiguous names such as "ION" need a company word after them) |
+| UKRI Gateway to Research (API v3) | UK battery funding awards this year and last, scored for data, modelling and testing fit | Lead company name or alias |
+| Greenhouse, Lever and Ashby job boards | Open battery roles at organisations with a job board set; modelling, test and validation roles score highest | Always that organisation |
+| Team | Intel logged by hand ("Log intel") | Linked by hand |
+
+Signals can be marked useful, dismissed or re-linked. An organisation's **why now** score (0–100) adds up its recent signals, weighted by type and score, halving every 30 days. Unlinked funding recipients (companies, not universities) are listed under Signals → New leads, one click from becoming an organisation. Sources were chosen for terms that allow this use; Google News is not used for that reason.
 Each notice is scored 0–100 by `shared/classify.ts` (battery terms in eight EU languages, CPV codes, testing and modelling fit, battery-intensive sectors, penalties for commodity purchases) and assigned to the cell or client track. Notices under 35 are not stored. Every score shows its reasons in the UI.
 
 **Access.** The whole site is private. The Worker runs before every request (pages, scripts and data included), and anyone without a session sees only a sign-in page asking for the team password (`APP_TOKEN`). Signing in sets an HttpOnly session cookie for 30 days; rotating `APP_TOKEN` signs everyone out. Scripts can use `Authorization: Bearer <APP_TOKEN>` on `/api`. Only `/api/health` and the sign-in page are public. Every response carries `X-Robots-Tag: noindex`, `robots.txt` disallows everything, preview URLs are off, and if `APP_TOKEN` is not set the site is closed (503), not open. For named user sign-in, put the site behind Cloudflare Access as well (Zero Trust → Access → Applications); no code change needed.
@@ -50,6 +63,8 @@ Fill the local database with real notices (the local Workers runtime may not hav
 node --experimental-strip-types scripts/backfill.ts 30 > backfill.sql
 npx wrangler d1 execute market-plaice --local --file backfill.sql
 ```
+
+Or load signals, Grants.gov and recent TED notices straight into the local database: `npx tsx scripts/ingest-local.ts` (add `NODE_USE_ENV_PROXY=1` behind a proxy).
 
 `scripts/probe-feeds.ts` prints what the classifier keeps from each live feed, for tuning.
 
@@ -91,7 +106,30 @@ Workers' free plan limits CPU time per invocation; if feed runs hit it, use the 
 | `POST /api/notices` | Add an opportunity by hand |
 | `GET/POST /api/{contacts,pipeline,activities,business_cases}`, `PATCH/DELETE …/:id` | Team data |
 | `GET /api/export/contacts.csv` | Contacts export (formula-safe) |
-| `GET /api/feeds`, `POST /api/feeds/run?feed&days` | Feed status; run feeds now |
+| `GET /api/feeds`, `POST /api/feeds/run?feed&days` | Feed status; run feeds now (`feed` can also be `news`, `funding` or `hiring`) |
+| `GET/POST /api/orgs`, `GET/PATCH/DELETE /api/orgs/:id` | Organisations (DELETE archives curated ones) |
+| `GET /api/signals?org&kind&status&matched&days&min&q&sort`, `POST /api/signals`, `PATCH/DELETE /api/signals/:id` | Signals; log intel; mark or re-link |
+| `GET /api/signals/suggestions` | New leads from funding |
+| `GET /api/events?after&limit&type` | Change log for integrations (`type=org.*` filters) |
+| `GET /api/integrations`, `POST /api/integrations/deliver` | Webhook and sync status; deliver pending events now |
+| `POST /api/sync/orgs {system, records:[{external_id, url?, name, …}]}` | Inbound sync from a CRM |
+| `GET/POST /api/external_refs`, `DELETE …/:id` | Links from records to other systems |
+
+## Integrations (CRM-ready)
+
+No CRM is assumed. Three pieces make one easy to add later, with no change to the app:
+
+1. **Event log.** Every change is recorded in `events`: `org.created/updated/archived/deleted`, `contact.*`, `pipeline.created`, `pipeline.stage_changed` (with from and to), `business_case.*`, `activity.created`, `signal.matched`, `notice.*`. A sync job pages through `GET /api/events?after=<last id>`.
+2. **Webhook.** Set Worker secrets `WEBHOOK_URL` and `WEBHOOK_SECRET` and each event is POSTed as JSON right after the change (and retried by the cron, up to 8 times). The body is signed: `X-Market-Plaice-Signature: sha256=<hex HMAC-SHA256 of the body with WEBHOOK_SECRET>`. Works with Zapier, Make, n8n or a small function in front of HubSpot, Salesforce or Pipedrive.
+3. **Inbound sync and record links.** `POST /api/sync/orgs` creates or updates organisations from a CRM export, matched first by the CRM id stored in `external_refs`, then by normalised name. Any organisation (or contact, or pipeline item) can also carry hand-added links to its CRM record, shown under "In other systems".
+
+```bash
+npx wrangler secret put WEBHOOK_URL
+```
+
+```bash
+npx wrangler secret put WEBHOOK_SECRET
+```
 
 ## Change who it is for
 

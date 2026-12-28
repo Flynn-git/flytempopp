@@ -27,6 +27,15 @@ export function makeD1() {
   const db = new DatabaseSync(':memory:');
   const dir = join(import.meta.dirname, '..', 'migrations');
   for (const f of readdirSync(dir).sort()) db.exec(readFileSync(join(dir, f), 'utf8'));
+  return wrap(db);
+}
+
+/** Opens an existing SQLite file (e.g. wrangler's local D1 database) through the same shim. */
+export function openD1(path: string) {
+  return wrap(new DatabaseSync(path));
+}
+
+function wrap(db: DatabaseSync) {
   return {
     prepare: (sql: string) => new Stmt(db, sql),
     batch: async (stmts: Stmt[]) => {

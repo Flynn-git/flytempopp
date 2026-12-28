@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { manufacturers } from '../data/manufacturers';
-import { accounts } from '../data/accounts';
+import { allAccounts, allMakers, isLive } from '../lib/orgs';
 import { programmes } from '../data/programmes';
 import { api, STAGES, type Activity, type Contact, type LiveNotice, type PipelineItem } from '../lib/api';
 import { caseMetrics } from '../lib/business';
@@ -144,8 +143,8 @@ function OrgPicker({ value, onChange }: { value: string; onChange: (id: string) 
     <Field label="Link to organisation">
       <select id="c-orgid" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Not linked</option>
-        <optgroup label="Cell manufacturers">{manufacturers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
-        <optgroup label="Clients">{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>
+        <optgroup label="Cell manufacturers">{allMakers().filter(isLive).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
+        <optgroup label="Clients">{allAccounts().filter(isLive).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>
       </select>
     </Field>
   );
@@ -183,7 +182,7 @@ function ImportCsv({ onClose }: { onClose: () => void }) {
   const col = (r: string[], ...names: string[]) => { const i = head.findIndex((h) => names.includes(h)); return i >= 0 ? (r[i] ?? '').trim() : ''; };
   const people = rows.slice(1).map((r) => {
     const org = col(r, 'org', 'organisation', 'organization', 'company');
-    const match = [...manufacturers, ...accounts].find((o) => o.name.toLowerCase().startsWith(org.toLowerCase()) && org.length > 2);
+    const match = [...allMakers(), ...allAccounts()].find((o) => o.name.toLowerCase().startsWith(org.toLowerCase()) && org.length > 2);
     return { name: col(r, 'name', 'full name') || `${col(r, 'first name')} ${col(r, 'last name')}`.trim(), role: col(r, 'role', 'title', 'job title'), org, org_id: match?.id ?? null, email: col(r, 'email'), phone: col(r, 'phone'), linkedin: col(r, 'linkedin', 'linkedin url'), notes: col(r, 'notes'), owner: col(r, 'owner') };
   }).filter((p) => p.name);
   return (
@@ -214,9 +213,9 @@ function ImportCsv({ onClose }: { onClose: () => void }) {
 // ------------------------------------------------------------------ outreach
 
 function targetFor(ref: string, notice?: LiveNotice | null): { target: Target; kind: 'maker' | 'account' | 'notice'; track: 'cells' | 'clients'; title: string } | null {
-  const m = manufacturers.find((x) => x.id === ref);
+  const m = allMakers().find((x) => x.id === ref);
   if (m) return { kind: 'maker', track: 'cells', title: m.name, target: { kind: 'maker', name: m.name, context: m.angle, signal: m.signals[0] } };
-  const a = accounts.find((x) => x.id === ref);
+  const a = allAccounts().find((x) => x.id === ref);
   if (a) return { kind: 'account', track: 'clients', title: a.name, target: { kind: 'account', name: a.name, context: a.need, signal: a.signals[0], sector: a.sector } };
   const p = programmes.find((x) => x.id === ref);
   if (p) return { kind: 'notice', track: p.track, title: p.title, target: { kind: 'programme', name: p.title, context: p.fit } };
@@ -270,8 +269,8 @@ export function Outreach({ initial }: { initial?: string }) {
             <Field label="Target">
               <select id="o-target" value={ref.includes(':') ? '' : ref} onChange={(e) => { setRef(e.target.value); setContact(''); setTpl(''); }}>
                 <option value="">{ref.includes(':') && notice ? notice.title.slice(0, 80) : 'Choose an organisation or programme'}</option>
-                <optgroup label="Cell manufacturers">{manufacturers.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
-                <optgroup label="Clients">{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>
+                <optgroup label="Cell manufacturers">{allMakers().filter(isLive).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</optgroup>
+                <optgroup label="Clients">{allAccounts().filter(isLive).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>
                 <optgroup label="Programmes">{programmes.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</optgroup>
               </select>
             </Field>

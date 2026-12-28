@@ -151,7 +151,7 @@ export function parseGtr(body: { awardList?: { awardListItem?: GtrAward }[] }): 
 const BATTERY_WORD = /\bbatter(y|ies)\b|lithium|li-ion|sodium-ion|solid-state batter|\banodes?\b|\bcathodes?\b|electrolyte|\bBMS\b|energy storage|gigafactory|\bBESS\b/i;
 const DATA_FIT = /model|simulat|predict|\bdata\b|diagnos|degradation|ageing|aging|state of health|health monitor|\btest|validat|characteri[sz]|digital twin|machine learning|\bAI\b|battery management|\bBMS\b|selection|swelling|lifetime/i;
 const CELL_WORK = /\bcells?\b|pilot line|manufactur|production|gigafactory|scale-up|scale up|pack|module|high-power|high-energy/i;
-const OFF_FIT = /recycl|recover|extraction|biochar|seaweed|rare earth|precious metal|farm|agri|domestic|residential|last-mile|end-of-life/i;
+const OFF_FIT = /recycl|recover|extraction|biochar|seaweed|rare earth|precious metal|farm|agri|domestic|residential|last-mile|end-of-life|thermochemical|latent heat|heat batter|thermal (energy )?storage|hydrogen/i;
 const ACADEMIC = /universit|institut|college|council|laboratory|\bcentre for\b/i;
 
 /** Relevance of a funding award to About:Energy: battery work first, then whether the work needs cell data. */
@@ -190,6 +190,8 @@ export async function fetchFunding(f: Fetch, year = new Date().getUTCFullYear(),
 // Roles that show battery work under way. Modelling, test and validation roles are the people who buy
 // cell data, so they score highest.
 const BATTERY_ROLE = /\bbatter(y|ies)\b|\bbatterie|\b(cell|cells)\b.*\b(test|design|engineer|development|product|chemistry|manufactur|finishing|mechanical|quality|process)|\b(test|design|engineer|development|product|chemistry|manufactur|finishing|mechanical|quality|process)\w*\b.*\bcells?\b|electrochem|\bBMS\b|energy storage|\blithium\b|\banode\b|\bcathode\b|electrolyte|gigafactory/i;
+// Shop-floor, maintenance and intern roles show a ramp but are not who buys data.
+const LOW_ROLE = /op[ée]rat|maintenance|logisti|stage\b|intern|apprenti|alternan|warehouse|production operator/i;
 const BUYER_ROLE = /model|simulat|test|validat|characteri[sz]|qualif|data scien|analytics|BMS|state of (health|charge)|degradation|ageing|aging/i;
 
 interface RawJob {
@@ -217,13 +219,14 @@ export function jobSignals(orgId: string, orgName: string, ats: Ats, body: unkno
   return parseJobs(ats, body)
     .filter((j) => BATTERY_ROLE.test(j.title))
     .map((j) => {
-      const buyer = BUYER_ROLE.test(j.title);
+      const buyer = BUYER_ROLE.test(j.title) && !LOW_ROLE.test(j.title);
+      const low = LOW_ROLE.test(j.title);
       return {
         id: `jobs:${ats}:${orgId}:${j.id}`,
         source: 'jobs', kind: 'hiring' as const, title: `${orgName} is hiring: ${j.title}`.slice(0, 300),
-        summary: [j.location, buyer ? 'Modelling, test or validation role: the team that uses cell data.' : 'Battery role.'].filter(Boolean).join(' · '),
+        summary: [j.location, buyer ? 'Modelling, test or validation role: the team that uses cell data.' : low ? 'Production ramp-up role.' : 'Battery engineering role.'].filter(Boolean).join(' · '),
         url: j.url, publishedAt: j.date, orgHint: orgName, value: null, currency: null,
-        tags: [ats, buyer ? 'buyer role' : 'battery role'], orgIds: [orgId], baseScore: buyer ? 80 : 55,
+        tags: [ats, buyer ? 'buyer role' : low ? 'ramp-up role' : 'battery role'], orgIds: [orgId], baseScore: buyer ? 80 : low ? 40 : 55,
       };
     });
 }
