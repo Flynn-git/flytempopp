@@ -83,7 +83,7 @@ export function Overview() {
           ) : (
             <p className="muted">{app.mode === 'remote' ? 'No recent signals yet: news, funding and hiring are checked every 6 hours.' : 'Signals need the backend.'}</p>
           )}
-          <a href="#signals">All signals →</a> · <a href="#leads">New leads from funding →</a>
+          <a href="#signals">All signals →</a> · <a href="#leads">New leads →</a> · <a href="#digest">Weekly digest →</a>
         </section>
         <SignalList title="Latest signals on tracked organisations" query={{ matched: '1', days: 30, sort: 'score', limit: 6 }} compact />
       </div>

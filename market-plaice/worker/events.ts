@@ -10,7 +10,7 @@ export interface EventEnv {
   WEBHOOK_SECRET?: string;
 }
 
-export type EntityName = 'org' | 'contact' | 'pipeline' | 'business_case' | 'activity' | 'signal' | 'notice' | 'external_ref';
+export type EntityName = 'org' | 'contact' | 'pipeline' | 'business_case' | 'activity' | 'signal' | 'notice' | 'external_ref' | 'digest';
 
 export interface AppEvent {
   id: number;

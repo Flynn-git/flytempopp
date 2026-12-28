@@ -260,3 +260,13 @@ summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .sigfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .sigactions { display: flex; gap: 2px; margin-left: auto; }
 .showall { margin-top: 8px; }
+
+/* weekly digest */
+.digest-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+.digest-history { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+.digest-history a[aria-current='page'] { font-weight: 700; text-decoration-color: currentColor; }
+.digest-main { display: grid; gap: 16px; }
+.digest-actions { margin: 0; }
+.digest-head h2 { margin: 4px 0 8px; }
+.digest-list li { margin-bottom: 10px; }
+@media (max-width: 900px) { .digest-layout { grid-template-columns: minmax(0, 1fr); } .digest-history { position: static; max-height: none; } }

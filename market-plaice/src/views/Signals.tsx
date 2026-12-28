@@ -170,6 +170,7 @@ export function Signals({ tab }: { tab: 'feed' | 'leads' }) {
       <div className="tabs">
         <a className={tab === 'feed' ? 'on' : ''} href="#signals">Feed</a>
         <a className={tab === 'leads' ? 'on' : ''} href="#leads">New leads from funding</a>
+        <a href="#digest">Weekly digest</a>
       </div>
       {tab === 'feed' ? (
         <>
