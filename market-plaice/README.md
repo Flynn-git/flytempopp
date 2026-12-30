@@ -135,6 +135,13 @@ Delivery is optional and needs no code change:
 | Email via [Resend](https://resend.com) | `RESEND_API_KEY`, `DIGEST_EMAIL_TO` (comma-separated), `DIGEST_EMAIL_FROM` (an address on a domain verified in Resend, e.g. `market:plaice <digest@flyworld.me>`) |
 | Webhook / event log | automatic: a `digest.created` event with the headline and counts |
 
+**Email setup from GitHub.** Add the repository secrets `RESEND_API_KEY` (a Resend key with *Full access*) and `DIGEST_EMAIL_TO`, then re-run the deploy. `scripts/setup-email.ts` does the rest:
+- registers the domain (`MARKET_PLAICE_DOMAIN`, or the `DIGEST_EMAIL_DOMAIN` variable) with Resend in the EU region;
+- adds its DKIM, SPF and bounce MX records on the `send.` and `resend._domainkey.` subdomains to the Cloudflare zone, never touching existing records or the root domain's mail;
+- asks Resend to verify the domain, then sets the Worker secrets.
+
+If the Cloudflare token lacks *Zone: DNS Edit*, the run summary lists the records to add by hand. The sender defaults to `market:plaice <digest@<domain>>`; set the `DIGEST_EMAIL_FROM` variable to change it. `DIGEST_CHAT_WEBHOOK`, `WEBHOOK_URL` and `WEBHOOK_SECRET` repository secrets are copied to the Worker the same way.
+
 Links in the digest point at `APP_URL` (set in `wrangler.jsonc`). With a channel set up, the digest page also has **Send now**. API: `GET /api/digests`, `GET /api/digests/preview?days=7`, `GET /api/digests/:id`, `GET /api/digests/:id/email` (HTML), `POST /api/digests {send}`.
 
 ## Integrations (CRM-ready)
