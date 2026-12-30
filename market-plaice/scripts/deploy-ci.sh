@@ -75,6 +75,28 @@ npx wrangler deploy | tee deploy.log
 printf '%s' "$APP_TOKEN" | npx wrangler secret put APP_TOKEN
 if [ -n "${SAM_API_KEY:-}" ]; then printf '%s' "$SAM_API_KEY" | npx wrangler secret put SAM_API_KEY; fi
 
+# Optional integrations: copied to the Worker when the repository secret is set (values are never printed).
+put_optional() { local v; v=$(printf '%s' "${!1:-}" | tr -d '\r\n'); if [ -n "$v" ]; then printf '%s' "$v" | npx wrangler secret put "$1" > /dev/null && echo "Secret $1 set"; fi; }
+for s in WEBHOOK_URL WEBHOOK_SECRET DIGEST_CHAT_WEBHOOK; do put_optional "$s"; done
+
+# Digest email (Resend): set up the sending domain and its DNS records, then the Worker secrets.
+if [ -n "${RESEND_API_KEY:-}" ]; then
+  MAIL_DOMAIN=${DIGEST_EMAIL_DOMAIN:-${DOMAIN:-}}
+  TO=$(printf '%s' "${DIGEST_EMAIL_TO:-}" | tr -d '\r\n' | tr ';' ',' | tr -d ' ')
+  if [ -z "$MAIL_DOMAIN" ]; then
+    echo "::warning::Digest email: set the MARKET_PLAICE_DOMAIN (or DIGEST_EMAIL_DOMAIN) variable to the domain to send from."
+  elif ! printf '%s' "$TO" | grep -Eq '^[^@,[:space:]]+@[^@,[:space:]]+\.[^@,[:space:]]+(,[^@,[:space:]]+@[^@,[:space:]]+\.[^@,[:space:]]+)*$'; then
+    echo "::warning::Digest email: set the DIGEST_EMAIL_TO secret to one or more addresses, separated by commas."
+  else
+    RESEND_API_KEY=$(printf '%s' "$RESEND_API_KEY" | tr -d '[:space:]') node --experimental-strip-types --no-warnings scripts/setup-email.ts "$MAIL_DOMAIN"
+    FROM=${DIGEST_EMAIL_FROM:-"market:plaice <digest@$MAIL_DOMAIN>"}
+    RESEND_API_KEY=$(printf '%s' "$RESEND_API_KEY" | tr -d '[:space:]') put_optional RESEND_API_KEY
+    DIGEST_EMAIL_TO=$TO put_optional DIGEST_EMAIL_TO
+    DIGEST_EMAIL_FROM=$FROM put_optional DIGEST_EMAIL_FROM
+    echo "Digest email: $(printf '%s' "$TO" | awk -F, '{print NF}') recipient(s), from $FROM"
+  fi
+fi
+
 # 4. First feed run, so the app has data straight away (later runs come from the cron trigger).
 URL=${DOMAIN:+https://$DOMAIN}
 URL=${URL:-$(grep -Eo 'https://[^ ]+workers\.dev' deploy.log | head -1)}
