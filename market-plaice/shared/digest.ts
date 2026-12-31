@@ -67,7 +67,7 @@ const chatLink = (url: string, text: string) => (url ? `<${url}|${chatEsc(text).
 export function digestText(d: Digest, base: string): string {
   const L: string[] = [];
   const app = (hash: string) => `${base}/#${hash}`;
-  L.push(`*market:plaice weekly digest* · ${fmtDay(d.period_start)} to ${fmtDay(d.period_end)}`);
+  L.push(`*Market:Place weekly digest* · ${fmtDay(d.period_start)} to ${fmtDay(d.period_end)}`);
   L.push(d.headline);
   if (d.rising.length) {
     L.push('', '*Why now: heating up*');
@@ -132,13 +132,13 @@ export function digestHtml(d: Digest, base: string): string {
   const teamLine = [team.orgs && plural(team.orgs, 'organisation') + ' added', team.contacts && plural(team.contacts, 'contact') + ' added', team.activities && plural(team.activities, 'activity', 'activities') + ' logged', team.notes && plural(team.notes, 'intel note') + ' logged'].filter(Boolean).join(' · ');
   return `<!DOCTYPE html><html><body style="margin:0;background:#f1f1ee">
 <div style="max-width:640px;margin:0 auto;background:#fff;padding:24px;font:15px/1.5 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#111">
-<p style="margin:0;font-weight:700;font-size:18px">market<span style="color:#d4bf00">:</span>plaice</p>
+<p style="margin:0;font-weight:700;font-size:18px">Market<span style="color:#d4bf00">:</span>Place</p>
 <h1 style="font-size:22px;margin:8px 0 4px">Weekly digest, ${h(fmtDay(d.period_start))} to ${h(fmtDay(d.period_end))}</h1>
 <p style="margin:0 0 8px;color:#5d5d58">${h(d.headline)}</p>
 ${body}
 ${teamLine ? `<p style="margin:24px 0 0;color:#5d5d58;font-size:13px">Team this week: ${h(teamLine)}.</p>` : ''}
 ${d.feedIssues.length ? `<p style="margin:8px 0 0;color:#a23b00;font-size:13px">Feed problems: ${h(d.feedIssues.map((f) => `${f.feed} (${f.error})`).join('; '))}</p>` : ''}
-<p style="margin:24px 0 0">${a(app(`digest-${d.id}`), 'Open in market:plaice →')}</p>
+<p style="margin:24px 0 0">${a(app(`digest-${d.id}`), 'Open in Market:Place →')}</p>
 <p style="margin:16px 0 0;color:#5d5d58;font-size:12px">Internal to About:Energy. Sources link to their publishers; verify before acting.</p>
 </div></body></html>`;
 }

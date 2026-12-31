@@ -31,7 +31,7 @@ export const FEEDS: Record<FeedId, { name: string; region: string; home: string 
 };
 
 type Fetch = typeof fetch;
-const UA = { 'User-Agent': 'market-plaice/0.1 (procurement monitor)', Accept: 'application/json' };
+const UA = { 'User-Agent': 'market-place/0.1 (procurement monitor)', Accept: 'application/json' };
 
 const clip = (s: unknown, n = 4000) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '');
 const isoDate = (s: unknown): string | null => {

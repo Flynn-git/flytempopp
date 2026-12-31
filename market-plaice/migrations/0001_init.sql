@@ -1,4 +1,4 @@
--- market:plaice schema. Apply with: npx wrangler d1 migrations apply market-plaice [--local|--remote]
+-- Market:Place schema. Apply with: npx wrangler d1 migrations apply market-plaice [--local|--remote]
 
 -- Procurement notices ingested from live feeds, plus opportunities the team adds by hand (feed = 'manual').
 CREATE TABLE notices (

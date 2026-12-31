@@ -58,7 +58,7 @@ export function Overview() {
       <section className="hero">
         <div>
           <h1>{windows.length} new cell sites open to early integration{region ? ` in ${region}` : ''}, and {accounts.filter((a) => a.heat === 3 && (!region || a.region === region)).length} clients choosing cells now</h1>
-          <p>market:plaice tracks who is building cells, who needs them, and the tenders and programmes in between: worldwide, for About:Energy.</p>
+          <p>Market:Place tracks who is building cells, who needs them, and the tenders and programmes in between: worldwide, for About:Energy.</p>
         </div>
         <div className="kpis">
           <a href="#opportunities"><b>{app.mode === 'remote' ? (feeds?.counts.reduce((t, c) => t + c.n, 0) ?? '…') : '—'}</b><small>Live notices kept</small></a>

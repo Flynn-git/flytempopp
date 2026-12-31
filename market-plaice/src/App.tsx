@@ -181,7 +181,7 @@ function Shell() {
     <>
       <header className="top">
         <div className="wrap">
-          <a className="brand" href="#overview" aria-label={`${PRODUCT} home`}>market<span>:</span>plaice</a>
+          <a className="brand" href="#overview" aria-label={`${PRODUCT} home`}>Market<span>:</span>Place</a>
           <button className="ghost menu" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>Menu</button>
           <nav id="nav" className={menu ? 'open' : ''}>
             {NAV.map(([k, l]) => <a key={k} href={`#${k}`} className={cur === k ? 'on' : ''} aria-current={cur === k ? 'page' : undefined}>{l}</a>)}

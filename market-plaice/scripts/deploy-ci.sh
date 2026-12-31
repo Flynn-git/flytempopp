@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys market:plaice from CI, setting up whatever is missing. Safe to run repeatedly.
+# Deploys Market:Place from CI, setting up whatever is missing. Safe to run repeatedly.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -89,7 +89,7 @@ if [ -n "${RESEND_API_KEY:-}" ]; then
     echo "::warning::Digest email: set the DIGEST_EMAIL_TO secret to one or more addresses, separated by commas."
   else
     RESEND_API_KEY=$(printf '%s' "$RESEND_API_KEY" | tr -d '[:space:]') node --experimental-strip-types --no-warnings scripts/setup-email.ts "$MAIL_DOMAIN"
-    FROM=${DIGEST_EMAIL_FROM:-"market:plaice <digest@$MAIL_DOMAIN>"}
+    FROM=${DIGEST_EMAIL_FROM:-"Market:Place <digest@$MAIL_DOMAIN>"}
     RESEND_API_KEY=$(printf '%s' "$RESEND_API_KEY" | tr -d '[:space:]') put_optional RESEND_API_KEY
     DIGEST_EMAIL_TO=$TO put_optional DIGEST_EMAIL_TO
     DIGEST_EMAIL_FROM=$FROM put_optional DIGEST_EMAIL_FROM
@@ -103,5 +103,5 @@ URL=${URL:-$(grep -Eo 'https://[^ ]+workers\.dev' deploy.log | head -1)}
 if [ -n "$URL" ]; then
   sleep 10
   curl -fsS -m 60 -X POST -H "Authorization: Bearer $APP_TOKEN" "$URL/api/feeds/run?days=30" || echo "::warning::First feed run did not answer in time; the cron trigger will fill the database within 6 hours."
-  { echo "### market:plaice deployed"; echo "$URL"; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  { echo "### Market:Place deployed"; echo "$URL"; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 fi

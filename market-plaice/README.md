@@ -1,4 +1,4 @@
-# market:plaice
+# Market:Place
 
 Global battery market intelligence for About:Energy. It replaces the earlier UK public-sector contracts prototype on flyworld.me ("GovContracts UK"), using the same idea (opportunity search, buyer contacts, suggested outreach) refocused on two tracks:
 
@@ -80,7 +80,7 @@ Or load signals, Grants.gov and recent TED notices straight into the local datab
 | `SAM_API_KEY` | Secret, optional | Enables the US SAM.gov feed |
 | `MARKET_PLAICE_DOMAIN` | Variable, optional | `flyworld.me` |
 
-Then merge to `main` (or, once the workflow is on `main`, run **Actions → market:plaice → Run workflow**). `scripts/deploy-ci.sh` creates the D1 database if it does not exist, applies migrations, attaches the domain if its zone is on the same Cloudflare account, deploys, sets the secrets and starts the first feed run. It is safe to re-run.
+Then merge to `main` (or, once the workflow is on `main`, run **Actions → Market:Place → Run workflow**). `scripts/deploy-ci.sh` creates the D1 database if it does not exist, applies migrations, attaches the domain if its zone is on the same Cloudflare account, deploys, sets the secrets and starts the first feed run. It is safe to re-run.
 
 If the domain is not on Cloudflare yet (the old site was served through Lovable), add it under **Domains → Add a domain**, switch the nameservers at your registrar to the two Cloudflare gives you, remove the domain from the Lovable project, then re-run the workflow.
 
@@ -132,7 +132,7 @@ Delivery is optional and needs no code change:
 | Channel | Worker secrets |
 |---|---|
 | Slack or Google Chat channel | `DIGEST_CHAT_WEBHOOK`: the channel's incoming-webhook URL (receives `{"text": …}`) |
-| Email via [Resend](https://resend.com) | `RESEND_API_KEY`, `DIGEST_EMAIL_TO` (comma-separated), `DIGEST_EMAIL_FROM` (an address on a domain verified in Resend, e.g. `market:plaice <digest@flyworld.me>`) |
+| Email via [Resend](https://resend.com) | `RESEND_API_KEY`, `DIGEST_EMAIL_TO` (comma-separated), `DIGEST_EMAIL_FROM` (an address on a domain verified in Resend, e.g. `Market:Place <digest@flyworld.me>`) |
 | Webhook / event log | automatic: a `digest.created` event with the headline and counts |
 
 **Email setup from GitHub.** Add the repository secrets `RESEND_API_KEY` (a Resend key with *Full access*) and `DIGEST_EMAIL_TO`, then re-run the deploy. `scripts/setup-email.ts` does the rest:
@@ -140,7 +140,7 @@ Delivery is optional and needs no code change:
 - adds its DKIM, SPF and bounce MX records on the `send.` and `resend._domainkey.` subdomains to the Cloudflare zone, never touching existing records or the root domain's mail;
 - asks Resend to verify the domain, then sets the Worker secrets.
 
-If the Cloudflare token lacks *Zone: DNS Edit*, the run summary lists the records to add by hand. The sender defaults to `market:plaice <digest@<domain>>`; set the `DIGEST_EMAIL_FROM` variable to change it. `DIGEST_CHAT_WEBHOOK`, `WEBHOOK_URL` and `WEBHOOK_SECRET` repository secrets are copied to the Worker the same way.
+If the Cloudflare token lacks *Zone: DNS Edit*, the run summary lists the records to add by hand. The sender defaults to `Market:Place <digest@<domain>>`; set the `DIGEST_EMAIL_FROM` variable to change it. `DIGEST_CHAT_WEBHOOK`, `WEBHOOK_URL` and `WEBHOOK_SECRET` repository secrets are copied to the Worker the same way.
 
 Links in the digest point at `APP_URL` (set in `wrangler.jsonc`). With a channel set up, the digest page also has **Send now**. API: `GET /api/digests`, `GET /api/digests/preview?days=7`, `GET /api/digests/:id`, `GET /api/digests/:id/email` (HTML), `POST /api/digests {send}`.
 
@@ -149,7 +149,7 @@ Links in the digest point at `APP_URL` (set in `wrangler.jsonc`). With a channel
 No CRM is assumed. Three pieces make one easy to add later, with no change to the app:
 
 1. **Event log.** Every change is recorded in `events`: `org.created/updated/archived/deleted`, `contact.*`, `pipeline.created`, `pipeline.stage_changed` (with from and to), `business_case.*`, `activity.created`, `signal.matched`, `notice.*`. A sync job pages through `GET /api/events?after=<last id>`.
-2. **Webhook.** Set Worker secrets `WEBHOOK_URL` and `WEBHOOK_SECRET` and each event is POSTed as JSON right after the change (and retried by the cron, up to 8 times). The body is signed: `X-Market-Plaice-Signature: sha256=<hex HMAC-SHA256 of the body with WEBHOOK_SECRET>`. Works with Zapier, Make, n8n or a small function in front of HubSpot, Salesforce or Pipedrive.
+2. **Webhook.** Set Worker secrets `WEBHOOK_URL` and `WEBHOOK_SECRET` and each event is POSTed as JSON right after the change (and retried by the cron, up to 8 times). The body is signed: `X-Market-Place-Signature: sha256=<hex HMAC-SHA256 of the body with WEBHOOK_SECRET>`. Works with Zapier, Make, n8n or a small function in front of HubSpot, Salesforce or Pipedrive.
 3. **Inbound sync and record links.** `POST /api/sync/orgs` creates or updates organisations from a CRM export, matched first by the CRM id stored in `external_refs`, then by normalised name. Any organisation (or contact, or pipeline item) can also carry hand-added links to its CRM record, shown under "In other systems".
 
 ```bash

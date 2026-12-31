@@ -1,4 +1,4 @@
-// Data access for market:plaice.
+// Data access for Market:Place.
 // Remote mode talks to the Worker API (/api, D1). If the API is unreachable (static preview,
 // offline) the app runs in local mode on browser storage with the same shapes, so every view works.
 import { seedRecords, type OrgRecord } from '../../shared/orgs';

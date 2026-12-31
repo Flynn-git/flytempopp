@@ -1,4 +1,4 @@
-// market:plaice on Cloudflare Workers: static app + /api backend + D1 + 6-hourly feed ingest.
+// Market:Place on Cloudflare Workers: static app + /api backend + D1 + 6-hourly feed ingest.
 // One-time setup is in README.md ("Deploy").
 {
   "$schema": "node_modules/wrangler/config-schema.json",
