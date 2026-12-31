@@ -99,7 +99,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export function signInPage(status = 200, message = ''): Response {
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>Sign in · market:plaice</title>
+<meta name="robots" content="noindex, nofollow"><title>Sign in · Market:Place</title>
+<link rel="icon" href="/favicon.ico?v=2" sizes="32x32"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"><meta name="theme-color" content="#111111">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f2f2ef);--line:light-dark(#c9c9c4,#3a3a37);--muted:light-dark(#5d5d58,#a9a9a3)}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif;padding:20px}
@@ -108,7 +109,7 @@ label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}input{width
 button{margin-top:12px;width:100%;min-height:44px;font:inherit;font-weight:600;border:0;border-radius:6px;background:var(--ink);color:var(--bg);cursor:pointer}
 .err{color:#c0392b;margin:0 0 12px;font-weight:600}:focus-visible{outline:3px solid #ffe600;outline-offset:2px}
 </style></head><body><main>
-<h1>market<span>:</span>plaice</h1><p>Private workspace. Sign in with the team password.</p>
+<h1>Market<span>:</span>Place</h1><p>Private workspace. Sign in with the team password.</p>
 ${message ? `<p class="err" role="alert">${esc(message)}</p>` : ''}
 <form method="post" action="/login"><label for="token">Team password</label>
 <input id="token" name="token" type="password" autocomplete="current-password" required autofocus>

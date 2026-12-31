@@ -46,7 +46,7 @@ export const SIGNAL_SOURCES: Record<string, { name: string; home: string }> = {
 
 type Fetch = typeof fetch;
 const normName = (s: string) => s.toLowerCase().replace(/\b(limited|ltd)\b/g, '').replace(/[^a-z0-9]/g, '');
-const UA = 'market-plaice/0.2 (battery market monitor)';
+const UA = 'market-place/0.2 (battery market monitor)';
 
 const isoDate = (s: unknown): string | null => {
   if (typeof s === 'number' && Number.isFinite(s)) return new Date(s).toISOString().slice(0, 10);

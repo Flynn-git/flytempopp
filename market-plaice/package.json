@@ -2,7 +2,7 @@
   "name": "market-plaice",
   "private": true,
   "version": "0.1.0",
-  "description": "market:plaice: global battery market intelligence for cell-maker partnerships and battery-intensive clients, RFPs and programmes.",
+  "description": "Market:Place: global battery market intelligence for cell-maker partnerships and battery-intensive clients, RFPs and programmes.",
   "type": "module",
   "scripts": {
     "dev": "vite",

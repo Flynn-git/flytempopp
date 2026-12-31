@@ -254,7 +254,7 @@ describe('integrations', () => {
     let up = false;
     vi.stubGlobal('fetch', async (_u: string, init: RequestInit) => {
       if (!up) return new Response('down', { status: 503 });
-      sent.push({ body: String(init.body), sig: new Headers(init.headers).get('X-Market-Plaice-Signature') });
+      sent.push({ body: String(init.body), sig: new Headers(init.headers).get('X-Market-Place-Signature') });
       return new Response('ok');
     });
     const first = await (await call(e, 'POST', 'integrations/deliver')).json() as { delivered: number; error?: string };
@@ -360,13 +360,13 @@ describe('weekly digest', () => {
       sent.push({ url: String(input), body: JSON.parse(String(init?.body ?? '{}')), auth: new Headers(init?.headers).get('Authorization') });
       return new Response('ok');
     });
-    const e = env({ DIGEST_CHAT_WEBHOOK: 'https://hooks.example/abc', RESEND_API_KEY: 're_test', DIGEST_EMAIL_TO: 'a@x.test, b@x.test', DIGEST_EMAIL_FROM: 'market:plaice <digest@x.test>' });
+    const e = env({ DIGEST_CHAT_WEBHOOK: 'https://hooks.example/abc', RESEND_API_KEY: 're_test', DIGEST_EMAIL_TO: 'a@x.test, b@x.test', DIGEST_EMAIL_FROM: 'Market:Place <digest@x.test>' });
     await call(e, 'GET', 'orgs');
     const first = await runDigest(e, { end: END });
     expect(first.delivery).toEqual({ chat: 'sent', email: 'sent' });
     expect(sent.map((s) => s.url)).toEqual(['https://hooks.example/abc', 'https://api.resend.com/emails']);
-    expect(String(sent[0].body.text)).toContain('market:plaice weekly digest');
-    expect(sent[1].body).toMatchObject({ to: ['a@x.test', 'b@x.test'], from: 'market:plaice <digest@x.test>' });
+    expect(String(sent[0].body.text)).toContain('Market:Place weekly digest');
+    expect(sent[1].body).toMatchObject({ to: ['a@x.test', 'b@x.test'], from: 'Market:Place <digest@x.test>' });
     expect(sent[1].auth).toBe('Bearer re_test');
     // Same week again: nothing new is sent.
     expect(await runDigest(e, { end: END })).toMatchObject({ skipped: expect.any(String) });
@@ -413,5 +413,20 @@ describe('schedules', () => {
     await new Promise((r) => setTimeout(r, 50));
     const list = await (await call(e, 'GET', 'digests')).json() as unknown[];
     expect(list).toHaveLength(1);
+  });
+});
+
+describe('public icons', () => {
+  it('serves the icons and manifest without sign-in, and nothing else', async () => {
+    const e = env({ ASSETS: { fetch: async (r: Request) => new Response(`asset ${new URL(r.url).pathname}`) } as unknown as Fetcher });
+    const get = (p: string) => worker.fetch!(new Request(`https://x.test${p}`) as never, e, ctx);
+    for (const p of ['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/site.webmanifest']) {
+      const r = await get(`${p}?v=2`);
+      expect(await r.text()).toBe(`asset ${p}`);
+      expect(r.headers.get('X-Robots-Tag')).toMatch(/noindex/);
+    }
+    for (const p of ['/', '/index.html', '/assets/index.js', '/favicon.svg/../index.html']) expect(await (await get(p)).text()).toContain('Sign in');
+    const page = await (await get('/')).text();
+    expect(page).toContain('href="/favicon.svg?v=2"');
   });
 });

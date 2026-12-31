@@ -6,7 +6,7 @@ export interface EventEnv {
   DB: D1Database;
   /** HTTPS endpoint that receives batches of events (Zapier, Make, n8n, a CRM sync service...). Optional. */
   WEBHOOK_URL?: string;
-  /** Shared secret for the X-Market-Plaice-Signature header (hex HMAC-SHA256 of the body). */
+  /** Shared secret for the X-Market-Place-Signature header (hex HMAC-SHA256 of the body). */
   WEBHOOK_SECRET?: string;
 }
 
@@ -70,11 +70,11 @@ export async function deliverEvents(env: EventEnv, batches = 5): Promise<{ deliv
     ).bind(MAX_ATTEMPTS).all();
     const events = (results as Record<string, unknown>[]).map(decode);
     if (!events.length) break;
-    const body = JSON.stringify({ source: 'market-plaice', events });
+    const body = JSON.stringify({ source: 'market-place', events });
     const ids = events.map((e) => e.id);
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'market-plaice-webhook/1' };
-      if (env.WEBHOOK_SECRET) headers['X-Market-Plaice-Signature'] = `sha256=${await hmac(env.WEBHOOK_SECRET, body)}`;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json', 'User-Agent': 'market-place-webhook/1' };
+      if (env.WEBHOOK_SECRET) headers['X-Market-Place-Signature'] = `sha256=${await hmac(env.WEBHOOK_SECRET, body)}`;
       const res = await fetch(env.WEBHOOK_URL, { method: 'POST', headers, body });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       await env.DB.prepare(`UPDATE events SET delivered_at = datetime('now'), attempts = attempts + 1, last_error = NULL WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).run();

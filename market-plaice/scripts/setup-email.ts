@@ -1,4 +1,4 @@
-// Sets up digest email for market:plaice: registers the sending domain with Resend (EU region),
+// Sets up digest email for Market:Place: registers the sending domain with Resend (EU region),
 // adds the DNS records it needs to the domain's Cloudflare zone, and asks Resend to verify them.
 // Run by deploy-ci.sh when RESEND_API_KEY is set; safe to run repeatedly. Never prints secrets.
 //
@@ -95,7 +95,7 @@ export async function setupEmail(domain: string, env: { RESEND_API_KEY: string; 
       }
       await call(f, `${CF}/zones/${zoneId}/dns_records`, env.CLOUDFLARE_API_TOKEN, {
         method: 'POST',
-        body: JSON.stringify({ type: r.type, name, content: r.value, ttl: 1, proxied: false, ...(r.type === 'MX' ? { priority: r.priority ?? 10 } : {}), comment: 'market:plaice digest email (Resend)' }),
+        body: JSON.stringify({ type: r.type, name, content: r.value, ttl: 1, proxied: false, ...(r.type === 'MX' ? { priority: r.priority ?? 10 } : {}), comment: 'Market:Place digest email (Resend)' }),
       });
       out.added.push(`${r.type} ${name}`);
     } catch (e) {

@@ -1,4 +1,4 @@
-// market:plaice Worker: serves the built app (static assets) and the /api backend on D1.
+// Market:Place Worker: serves the built app (static assets) and the /api backend on D1.
 import { ingest, type FeedEnv } from './ingest';
 import { gateConfigured, isAuthorised, login, logout, signInPage, withPrivateHeaders } from './gate';
 import { body, fail, HttpError, isoDay, json, optNum, optStr, str, uid } from './http';
@@ -382,6 +382,7 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
 // Must match the crons in wrangler.jsonc. Not exported: every named export of the entry module is treated as a Worker handler.
 const SIGNALS_CRON = '47 */6 * * *';
 const DIGEST_CRON = '5 7 * * 1';
+const PUBLIC_FILES = new Set(['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/site.webmanifest']);
 
 export default {
   async fetch(req, env, ctx): Promise<Response> {
@@ -405,6 +406,14 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   const url = new URL(req.url);
   if (url.pathname === '/robots.txt') {
     return new Response('User-agent: *\nDisallow: /\n', { headers: { 'Content-Type': 'text/plain' } });
+  }
+  // Icons and the web manifest are public (they hold nothing private), so the browser tab and home-screen
+  // icon show before sign-in and replace any icon cached from the domain's previous site.
+  if (PUBLIC_FILES.has(url.pathname) && (req.method === 'GET' || req.method === 'HEAD')) {
+    const res = await env.ASSETS.fetch(new Request(new URL(url.pathname, url.origin), req));
+    const out = new Response(res.body, res);
+    out.headers.set('Cache-Control', 'public, max-age=86400');
+    return out;
   }
   if (url.pathname === '/login' && req.method === 'POST') return login(req, env);
   if (url.pathname === '/logout') return logout(req);

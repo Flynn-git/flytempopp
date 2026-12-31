@@ -175,7 +175,7 @@ export async function relinkOrg(db: D1Database, org: OrgRecord) {
   return hits.length;
 }
 
-// ---------------------------------------------------------------- inbound sync (CRM → market:plaice)
+// ---------------------------------------------------------------- inbound sync (CRM → Market:Place)
 
 interface SyncRecord extends Record<string, unknown> {
   external_id?: string;

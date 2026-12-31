@@ -184,7 +184,7 @@ export async function sendDigest(env: DigestEnv, d: Digest): Promise<Delivery> {
     ? await post('https://api.resend.com/emails', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.RESEND_API_KEY}` },
-        body: JSON.stringify({ from: env.DIGEST_EMAIL_FROM, to, subject: `market:plaice weekly: ${d.headline}`.slice(0, 180), html: digestHtml(d, base), text: digestText(d, base).replace(/<([^|>]+)\|([^>]+)>/g, '$2 ($1)').replace(/\*/g, '') }),
+        body: JSON.stringify({ from: env.DIGEST_EMAIL_FROM, to, subject: `Market:Place weekly: ${d.headline}`.slice(0, 180), html: digestHtml(d, base), text: digestText(d, base).replace(/<([^|>]+)\|([^>]+)>/g, '$2 ($1)').replace(/\*/g, '') }),
       })
     : 'skipped: RESEND_API_KEY, DIGEST_EMAIL_TO and DIGEST_EMAIL_FROM not all set';
   return out;
